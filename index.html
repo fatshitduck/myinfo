@@ -20,7 +20,7 @@
     href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Bricolage+Grotesque:wght@600;700;800&family=Caveat:wght@700&family=JetBrains+Mono:wght@500;600&family=Orbitron:wght@700;800&family=Playfair+Display:ital,wght@1,700&family=Silkscreen:wght@400;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
   <canvas id="liquid-bg" aria-hidden="true"></canvas>
@@ -39,18 +39,6 @@
       </a>
 
       <div class="header-right">
-        <a
-          href="https://tamanidamani.itch.io/nijikas-ahoge"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="header-pill-btn"
-        >
-          <svg viewBox="0 0 32 32" width="16" height="16" aria-hidden="true">
-            <path d="M5.5 26.5 L25.5 4.5 L24.2 24.8 Q24 26.8 21.8 26.8 L6.6 26.8 Q4.6 26.8 5.5 26.5 Z" fill="#F6D76B" stroke="#181409" stroke-width="2.6" stroke-linejoin="round" />
-          </svg>
-          <span>Doritos Maker</span>
-        </a>
-
         <a href="#top" class="brand" aria-label="Erist trang chủ">
           <svg class="brand-mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
             <path d="M5.5 26.5 L25.5 4.5 L24.2 24.8 Q24 26.8 21.8 26.8 L6.6 26.8 Q4.6 26.8 5.5 26.5 Z" fill="#F6D76B" stroke="#181409" stroke-width="2.6" stroke-linejoin="round" />
@@ -660,154 +648,6 @@
       </div>
     </section>
 
-    <!-- STARRY Pop-up 3x3 Mini-Game Section -->
-    <section id="starry-game" class="showcase-section" aria-labelledby="heading-starry">
-      <h2 id="heading-starry">STARRY Pop-up</h2>
-
-      <article class="starry-tile">
-        <div class="starry-hud">
-          <div class="starry-stats">
-            <div class="starry-stat">
-              <span class="cs2-label">Score</span>
-              <strong id="starry-score" class="starry-stat-val">0</strong>
-            </div>
-
-            <div class="starry-stat">
-              <span class="cs2-label">Combo</span>
-              <strong id="starry-combo" class="starry-stat-val">x0</strong>
-            </div>
-
-            <div class="starry-stat">
-              <span class="cs2-label">Time</span>
-              <strong id="starry-time" class="starry-stat-val">30s</strong>
-            </div>
-
-            <div class="starry-stat">
-              <span class="cs2-label">Best</span>
-              <strong id="starry-best" class="starry-stat-val">0</strong>
-            </div>
-
-            <div class="starry-stat">
-              <span class="cs2-label">Lives</span>
-              <div id="starry-lives" class="starry-lives" aria-label="Còn 3 tim">
-                <svg class="starry-heart" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                  <path d="M12 20.6 4.4 13.3a4.9 4.9 0 0 1 6.9-6.9L12 7.1l.7-.7a4.9 4.9 0 0 1 6.9 6.9L12 20.6Z" />
-                </svg>
-                <svg class="starry-heart" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                  <path d="M12 20.6 4.4 13.3a4.9 4.9 0 0 1 6.9-6.9L12 7.1l.7-.7a4.9 4.9 0 0 1 6.9 6.9L12 20.6Z" />
-                </svg>
-                <svg class="starry-heart" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                  <path d="M12 20.6 4.4 13.3a4.9 4.9 0 0 1 6.9-6.9L12 7.1l.7-.7a4.9 4.9 0 0 1 6.9 6.9L12 20.6Z" />
-                </svg>
-              </div>
-            </div>
-          </div>
-
-          <div class="starry-actions">
-            <button
-              type="button"
-              id="starry-sfx"
-              class="starry-icon-btn"
-              aria-label="Tắt âm thanh game"
-              aria-pressed="false"
-              title="Bật / tắt âm thanh game"
-            >
-              <svg id="starry-ico-sfx-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              </svg>
-              <svg id="starry-ico-sfx-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <line x1="22" y1="9" x2="16" y2="15" />
-                <line x1="16" y1="9" x2="22" y2="15" />
-              </svg>
-            </button>
-
-            <button type="button" id="starry-start" class="starry-cta-sm">Chơi ngay</button>
-          </div>
-        </div>
-
-        <div class="starry-board-wrap">
-          <div id="starry-board" class="starry-board" role="group" aria-label="Lưới 3×3 STARRY Pop-up">
-            <button type="button" class="starry-cell" data-slot="0" aria-label="Ô STARRY 1 (Q)">
-              <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
-              <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
-              <span class="starry-fx" aria-hidden="true"></span>
-            </button>
-            <button type="button" class="starry-cell" data-slot="1" aria-label="Ô STARRY 2 (W)">
-              <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
-              <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
-              <span class="starry-fx" aria-hidden="true"></span>
-            </button>
-            <button type="button" class="starry-cell" data-slot="2" aria-label="Ô STARRY 3 (E)">
-              <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
-              <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
-              <span class="starry-fx" aria-hidden="true"></span>
-            </button>
-            <button type="button" class="starry-cell" data-slot="3" aria-label="Ô STARRY 4 (A)">
-              <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
-              <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
-              <span class="starry-fx" aria-hidden="true"></span>
-            </button>
-            <button type="button" class="starry-cell" data-slot="4" aria-label="Ô STARRY 5 (S)">
-              <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
-              <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
-              <span class="starry-fx" aria-hidden="true"></span>
-            </button>
-            <button type="button" class="starry-cell" data-slot="5" aria-label="Ô STARRY 6 (D)">
-              <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
-              <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
-              <span class="starry-fx" aria-hidden="true"></span>
-            </button>
-            <button type="button" class="starry-cell" data-slot="6" aria-label="Ô STARRY 7 (Z)">
-              <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
-              <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
-              <span class="starry-fx" aria-hidden="true"></span>
-            </button>
-            <button type="button" class="starry-cell" data-slot="7" aria-label="Ô STARRY 8 (X)">
-              <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
-              <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
-              <span class="starry-fx" aria-hidden="true"></span>
-            </button>
-            <button type="button" class="starry-cell" data-slot="8" aria-label="Ô STARRY 9 (C)">
-              <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
-              <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
-              <span class="starry-fx" aria-hidden="true"></span>
-            </button>
-
-            <span id="starry-stick" class="starry-stick" aria-hidden="true">
-              <img src="assets/game-starry/drumstick.png" alt="" width="72" height="103" draggable="false" />
-            </span>
-
-            <div id="starry-overlay" class="starry-overlay">
-              <h3 id="starry-ov-title">STARRY Pop-up</h3>
-              <p id="starry-ov-sub">Dùng dùi trống gõ nhanh Nijika &amp; Dorito — né Bocchi đang hoảng loạn!</p>
-              <div id="starry-ov-result" class="starry-ov-result" hidden></div>
-              <button type="button" id="starry-play-btn" class="starry-cta">Bắt đầu chơi</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="starry-foot">
-          <div class="starry-legend">
-            <span class="starry-legend-pill">
-              <img src="assets/game-starry/pop-nijika.png" alt="" width="24" height="32" />
-              <span>Nijika +10</span>
-            </span>
-            <span class="starry-legend-pill">
-              <img src="assets/game-starry/pop-dorito.png" alt="" width="24" height="26" />
-              <span>Dorito +30</span>
-            </span>
-            <span class="starry-legend-pill is-trap">
-              <img src="assets/game-starry/pop-bocchi.png" alt="" width="24" height="27" />
-              <span>Né Bocchi −1 ♥</span>
-            </span>
-          </div>
-        </div>
-      </article>
-    </section>
-
     <!-- Gear Section -->
     <section class="showcase-section" aria-labelledby="heading-gear">
       <h2 id="heading-gear">Gear</h2>
@@ -1099,6 +939,408 @@
     <span id="bgm-note" class="bgm-note" hidden></span>
   </aside>
 
-  <script src="script.js?v=9"></script>
+  <!-- Right-Edge Mini Games Catalog Trigger -->
+  <button
+    type="button"
+    id="mg-tab"
+    class="mg-tab"
+    aria-controls="mg-drawer"
+    aria-expanded="false"
+    aria-label="Mở danh mục Mini Games"
+    title="Mini Games (3)"
+  >
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="6" y1="12" x2="10" y2="12" />
+      <line x1="8" y1="10" x2="8" y2="14" />
+      <line x1="15" y1="13" x2="15.01" y2="13" />
+      <line x1="18" y1="11" x2="18.01" y2="11" />
+      <rect x="2" y="6" width="20" height="12" rx="4" />
+    </svg>
+    <span class="mg-tab-label">Mini Games</span>
+    <span class="mg-tab-count">3</span>
+  </button>
+
+  <!-- Right Slide-Out Mini Games Catalog Drawer -->
+  <dialog id="mg-drawer" class="mg-drawer" closedby="any" aria-labelledby="mg-drawer-title">
+    <div class="mg-drawer-panel">
+      <header class="mg-drawer-head">
+        <div>
+          <h1 id="mg-drawer-title" class="mg-drawer-title">Mini Games</h1>
+          <p class="mg-drawer-sub">Chọn trò chơi để mở ngay</p>
+        </div>
+        <button type="button" id="mg-drawer-close" class="mg-close-btn" aria-label="Đóng danh mục" autofocus>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="mg-catalog">
+        <button type="button" class="mg-card" data-open-game="popup">
+          <span class="mg-thumb mg-thumb-popup" aria-hidden="true">
+            <span class="mg-thumb-badge">3×3 Phản xạ</span>
+            <span class="mg-thumb-crates">
+              <span class="mg-mini-slot">
+                <img class="mg-mini-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
+                <img class="mg-mini-pop is-nijika" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" />
+              </span>
+              <span class="mg-mini-slot">
+                <img class="mg-mini-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
+                <img class="mg-mini-pop is-dorito" src="assets/game-starry/pop-dorito.png" alt="" draggable="false" />
+              </span>
+              <span class="mg-mini-slot">
+                <img class="mg-mini-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
+                <img class="mg-mini-pop is-bocchi" src="assets/game-starry/pop-bocchi.png" alt="" draggable="false" />
+              </span>
+            </span>
+            <img class="mg-mini-stick" src="assets/game-starry/drumstick.png" alt="" draggable="false" />
+          </span>
+
+          <span class="mg-card-body">
+            <span class="mg-card-top">
+              <span class="mg-card-title">STARRY Pop-up</span>
+              <span class="mg-card-best">Best <strong id="mg-best-popup">0</strong></span>
+            </span>
+            <span class="mg-card-desc">Gõ nhanh Nijika &amp; Dorito bằng dùi trống, tránh Bocchi đang hoảng loạn.</span>
+            <span class="mg-card-cta">Chơi ngay →</span>
+          </span>
+        </button>
+
+        <button type="button" class="mg-card" data-open-game="aim">
+          <span class="mg-thumb mg-thumb-aim" aria-hidden="true">
+            <span class="mg-thumb-badge is-dark">CS2 • Flick</span>
+            <span class="mg-aim-preview-dots">
+              <span class="mg-aim-dot is-nijika">
+                <img src="assets/game-starry/pop-nijika.png" alt="" draggable="false" />
+              </span>
+              <span class="mg-aim-dot is-dorito">
+                <img src="assets/game-starry/pop-dorito.png" alt="" draggable="false" />
+                <svg class="mg-aim-mini-xhair" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#00FF66" stroke-width="2">
+                  <line x1="12" y1="2" x2="12" y2="8" />
+                  <line x1="12" y1="16" x2="12" y2="22" />
+                  <line x1="2" y1="12" x2="8" y2="12" />
+                  <line x1="16" y1="12" x2="22" y2="12" />
+                </svg>
+              </span>
+              <span class="mg-aim-dot is-bocchi">
+                <img src="assets/game-starry/pop-bocchi.png" alt="" draggable="false" />
+              </span>
+            </span>
+          </span>
+
+          <span class="mg-card-body">
+            <span class="mg-card-top">
+              <span class="mg-card-title">STARRY Aim Lab</span>
+              <span class="mg-card-best">Best <strong id="mg-best-aim">0</strong></span>
+            </span>
+            <span class="mg-card-desc">CS2 × Nijika Flick Aim — bắn mục tiêu 30s, đo Accuracy % &amp; phản xạ ms.</span>
+            <span class="mg-card-cta">Chơi ngay →</span>
+          </span>
+        </button>
+
+        <a
+          href="https://tamanidamani.itch.io/nijikas-ahoge"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="mg-card mg-card-ext"
+        >
+          <span class="mg-thumb mg-thumb-dorito" aria-hidden="true">
+            <span class="mg-thumb-badge">itch.io ↗</span>
+            <span class="mg-dorito-stage">
+              <svg class="mg-dorito-halo" viewBox="0 0 48 48" width="46" height="46">
+                <path d="M9 40 L39 7 L37 38 Q36.5 41 33 41 L11 41 Q7.5 41 9 40 Z" fill="#F6D76B" stroke="#181409" stroke-width="3" stroke-linejoin="round" />
+              </svg>
+              <img class="mg-dorito-sprite" src="assets/game-starry/pop-dorito.png" alt="" draggable="false" />
+            </span>
+          </span>
+
+          <span class="mg-card-body">
+            <span class="mg-card-top">
+              <span class="mg-card-title">Doritos Maker</span>
+              <span class="mg-card-ext-pill">Itch.io</span>
+            </span>
+            <span class="mg-card-desc">Mini-game tạo chỏm tóc Dorito của Ijichi Nijika (mở trên itch.io).</span>
+            <span class="mg-card-cta">Mở trang ngoài ↗</span>
+          </span>
+        </a>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Centered Mini-Game Player Modal -->
+  <dialog id="mg-modal" class="mg-modal" closedby="any" aria-labelledby="mg-modal-title">
+    <div class="mg-modal-panel">
+      <header class="mg-modal-head">
+        <button type="button" id="mg-modal-back" class="mg-back-btn">← Catalog</button>
+        <h1 id="mg-modal-title" class="mg-modal-title">STARRY Pop-up</h1>
+        <button type="button" id="mg-modal-close" class="mg-close-btn" aria-label="Đóng mini-game" autofocus>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="mg-modal-body">
+        <!-- View 1: STARRY Pop-up -->
+        <div id="mg-view-popup" class="mg-view">
+          <div class="starry-tile starry-tile-modal">
+            <div class="starry-hud">
+              <div class="starry-stats">
+                <div class="starry-stat">
+                  <span class="cs2-label">Score</span>
+                  <strong id="starry-score" class="starry-stat-val">0</strong>
+                </div>
+
+                <div class="starry-stat">
+                  <span class="cs2-label">Combo</span>
+                  <strong id="starry-combo" class="starry-stat-val">x0</strong>
+                </div>
+
+                <div class="starry-stat">
+                  <span class="cs2-label">Time</span>
+                  <strong id="starry-time" class="starry-stat-val">30s</strong>
+                </div>
+
+                <div class="starry-stat">
+                  <span class="cs2-label">Best</span>
+                  <strong id="starry-best" class="starry-stat-val">0</strong>
+                </div>
+
+                <div class="starry-stat">
+                  <span class="cs2-label">Lives</span>
+                  <div id="starry-lives" class="starry-lives" aria-label="Còn 3 tim">
+                    <svg class="starry-heart" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                      <path d="M12 20.6 4.4 13.3a4.9 4.9 0 0 1 6.9-6.9L12 7.1l.7-.7a4.9 4.9 0 0 1 6.9 6.9L12 20.6Z" />
+                    </svg>
+                    <svg class="starry-heart" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                      <path d="M12 20.6 4.4 13.3a4.9 4.9 0 0 1 6.9-6.9L12 7.1l.7-.7a4.9 4.9 0 0 1 6.9 6.9L12 20.6Z" />
+                    </svg>
+                    <svg class="starry-heart" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                      <path d="M12 20.6 4.4 13.3a4.9 4.9 0 0 1 6.9-6.9L12 7.1l.7-.7a4.9 4.9 0 0 1 6.9 6.9L12 20.6Z" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <div class="starry-actions">
+                <button
+                  type="button"
+                  id="starry-sfx"
+                  class="starry-icon-btn"
+                  aria-label="Tắt âm thanh game"
+                  aria-pressed="false"
+                  title="Bật / tắt âm thanh game"
+                >
+                  <svg id="starry-ico-sfx-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                  </svg>
+                  <svg id="starry-ico-sfx-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                    <line x1="22" y1="9" x2="16" y2="15" />
+                    <line x1="16" y1="9" x2="22" y2="15" />
+                  </svg>
+                </button>
+
+                <button type="button" id="starry-start" class="starry-cta-sm">Chơi ngay</button>
+              </div>
+            </div>
+
+            <div class="starry-board-wrap">
+              <div id="starry-board" class="starry-board" role="group" aria-label="Lưới 3×3 STARRY Pop-up">
+                <button type="button" class="starry-cell" data-slot="0" aria-label="Ô STARRY 1 (Q)">
+                  <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
+                  <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
+                  <span class="starry-fx" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="starry-cell" data-slot="1" aria-label="Ô STARRY 2 (W)">
+                  <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
+                  <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
+                  <span class="starry-fx" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="starry-cell" data-slot="2" aria-label="Ô STARRY 3 (E)">
+                  <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
+                  <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
+                  <span class="starry-fx" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="starry-cell" data-slot="3" aria-label="Ô STARRY 4 (A)">
+                  <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
+                  <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
+                  <span class="starry-fx" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="starry-cell" data-slot="4" aria-label="Ô STARRY 5 (S)">
+                  <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
+                  <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
+                  <span class="starry-fx" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="starry-cell" data-slot="5" aria-label="Ô STARRY 6 (D)">
+                  <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
+                  <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
+                  <span class="starry-fx" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="starry-cell" data-slot="6" aria-label="Ô STARRY 7 (Z)">
+                  <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
+                  <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
+                  <span class="starry-fx" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="starry-cell" data-slot="7" aria-label="Ô STARRY 8 (X)">
+                  <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
+                  <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
+                  <span class="starry-fx" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="starry-cell" data-slot="8" aria-label="Ô STARRY 9 (C)">
+                  <img class="starry-crate" src="assets/game-starry/crate-empty.png" alt="" draggable="false" />
+                  <img class="starry-pop" src="assets/game-starry/pop-nijika.png" alt="" draggable="false" hidden />
+                  <span class="starry-fx" aria-hidden="true"></span>
+                </button>
+
+                <span id="starry-stick" class="starry-stick" aria-hidden="true">
+                  <img src="assets/game-starry/drumstick.png" alt="" width="72" height="103" draggable="false" />
+                </span>
+
+                <div id="starry-overlay" class="starry-overlay">
+                  <h2 id="starry-ov-title">STARRY Pop-up</h2>
+                  <p id="starry-ov-sub">Dùng dùi trống gõ nhanh Nijika &amp; Dorito — né Bocchi đang hoảng loạn!</p>
+                  <div id="starry-ov-result" class="starry-ov-result" hidden></div>
+                  <button type="button" id="starry-play-btn" class="starry-cta">Bắt đầu chơi</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="starry-foot">
+              <div class="starry-legend">
+                <span class="starry-legend-pill">
+                  <img src="assets/game-starry/pop-nijika.png" alt="" width="24" height="32" />
+                  <span>Nijika +10</span>
+                </span>
+                <span class="starry-legend-pill">
+                  <img src="assets/game-starry/pop-dorito.png" alt="" width="24" height="26" />
+                  <span>Dorito +30</span>
+                </span>
+                <span class="starry-legend-pill is-trap">
+                  <img src="assets/game-starry/pop-bocchi.png" alt="" width="24" height="27" />
+                  <span>Né Bocchi −1 ♥</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- View 2: STARRY Aim Lab (CS2 x Nijika Flick Aim) -->
+        <div id="mg-view-aim" class="mg-view" hidden>
+          <div class="aim-tile">
+            <div class="aim-hud">
+              <div class="aim-stats">
+                <div class="starry-stat">
+                  <span class="cs2-label">Score</span>
+                  <strong id="aim-score" class="starry-stat-val">0</strong>
+                </div>
+
+                <div class="starry-stat">
+                  <span class="cs2-label">Acc</span>
+                  <strong id="aim-acc" class="starry-stat-val">100%</strong>
+                </div>
+
+                <div class="starry-stat">
+                  <span class="cs2-label">Avg</span>
+                  <strong id="aim-avg" class="starry-stat-val">--ms</strong>
+                </div>
+
+                <div class="starry-stat">
+                  <span class="cs2-label">Streak</span>
+                  <strong id="aim-streak" class="starry-stat-val">x0</strong>
+                </div>
+
+                <div class="starry-stat">
+                  <span class="cs2-label">Time</span>
+                  <strong id="aim-time" class="starry-stat-val">30s</strong>
+                </div>
+
+                <div class="starry-stat">
+                  <span class="cs2-label">Best</span>
+                  <strong id="aim-best" class="starry-stat-val">0</strong>
+                </div>
+              </div>
+
+              <div class="aim-actions">
+                <div class="aim-xhair-colors" role="group" aria-label="Màu tâm ngắm CS2">
+                  <button type="button" class="aim-color-btn is-active" data-xhair="green" aria-label="Tâm ngắm xanh lá" aria-pressed="true" title="Tâm xanh lá"></button>
+                  <button type="button" class="aim-color-btn" data-xhair="gold" aria-label="Tâm ngắm vàng Dorito" aria-pressed="false" title="Tâm vàng Dorito"></button>
+                  <button type="button" class="aim-color-btn" data-xhair="cyan" aria-label="Tâm ngắm xanh dương" aria-pressed="false" title="Tâm xanh cyan"></button>
+                </div>
+
+                <button
+                  type="button"
+                  id="aim-sfx"
+                  class="starry-icon-btn"
+                  aria-label="Tắt âm thanh game"
+                  aria-pressed="false"
+                  title="Bật / tắt âm thanh game"
+                >
+                  <svg id="aim-ico-sfx-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                  </svg>
+                  <svg id="aim-ico-sfx-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                    <line x1="22" y1="9" x2="16" y2="15" />
+                    <line x1="16" y1="9" x2="22" y2="15" />
+                  </svg>
+                </button>
+
+                <button type="button" id="aim-start" class="starry-cta-sm">Chơi ngay</button>
+              </div>
+            </div>
+
+            <div class="aim-arena-wrap">
+              <div id="aim-arena" class="aim-arena" data-xhair="green" role="application" aria-label="Sân tập bắn CS2 × Nijika STARRY Aim Lab">
+                <div id="aim-targets" class="aim-targets"></div>
+                <div id="aim-fx-layer" class="aim-fx-layer" aria-hidden="true"></div>
+
+                <span id="aim-crosshair" class="aim-crosshair" aria-hidden="true">
+                  <span class="xh-line xh-top"></span>
+                  <span class="xh-line xh-bottom"></span>
+                  <span class="xh-line xh-left"></span>
+                  <span class="xh-line xh-right"></span>
+                  <span class="xh-dot"></span>
+                  <span id="aim-hitmarker" class="aim-hitmarker"></span>
+                </span>
+
+                <div id="aim-overlay" class="aim-overlay">
+                  <h2 id="aim-ov-title">STARRY Aim Lab</h2>
+                  <p id="aim-ov-sub">Flick nhanh trúng Nijika (+100) &amp; Dorito HS (+250) — né Bocchi (−150)!</p>
+                  <div id="aim-ov-result" class="starry-ov-result" hidden></div>
+                  <button type="button" id="aim-play-btn" class="starry-cta">Bắt đầu tập ngắm</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="starry-foot">
+              <div class="starry-legend">
+                <span class="starry-legend-pill">
+                  <img src="assets/game-starry/pop-nijika.png" alt="" width="24" height="32" />
+                  <span>Nijika +100</span>
+                </span>
+                <span class="starry-legend-pill">
+                  <img src="assets/game-starry/pop-dorito.png" alt="" width="24" height="26" />
+                  <span>Dorito HS +250</span>
+                </span>
+                <span class="starry-legend-pill is-trap">
+                  <img src="assets/game-starry/pop-bocchi.png" alt="" width="24" height="27" />
+                  <span>Né Bocchi −150</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="script.js?v=10"></script>
 </body>
 </html>

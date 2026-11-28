@@ -1463,11 +1463,8 @@ if (donateScrollBtn) {
   }
 })();
 
-// STARRY Pop-up 3x3 Mini-Game (Ijichi Nijika Drummer Edition)
-(function initStarryGame() {
-  const BEST_KEY = "erist_starry_best";
-  const ROUND_SECONDS = 30;
-  const MAX_LIVES = 3;
+// Right-Side Mini Games Catalog, Shared STARRY SFX, STARRY Pop-up & STARRY Aim Lab
+(function initMiniGamesHub() {
   const SPRITES = {
     crate: "assets/game-starry/crate-empty.png",
     nijika: "assets/game-starry/pop-nijika.png",
@@ -1487,521 +1484,1188 @@ if (donateScrollBtn) {
     bocchi: "assets/game-starry/sfx/bocchi.mp3",
   };
 
-  const board = document.getElementById("starry-board");
-  const cells = Array.from(document.querySelectorAll(".starry-cell"));
-  const stickEl = document.getElementById("starry-stick");
-  const overlayEl = document.getElementById("starry-overlay");
-  const ovTitleEl = document.getElementById("starry-ov-title");
-  const ovSubEl = document.getElementById("starry-ov-sub");
-  const ovResultEl = document.getElementById("starry-ov-result");
-  const playBtn = document.getElementById("starry-play-btn");
-  const startBtn = document.getElementById("starry-start");
-  const sfxBtn = document.getElementById("starry-sfx");
-  const sfxOnIcon = document.getElementById("starry-ico-sfx-on");
-  const sfxOffIcon = document.getElementById("starry-ico-sfx-off");
-  const scoreEl = document.getElementById("starry-score");
-  const comboEl = document.getElementById("starry-combo");
-  const timeEl = document.getElementById("starry-time");
-  const bestEl = document.getElementById("starry-best");
-  const livesWrap = document.getElementById("starry-lives");
-  const hearts = livesWrap ? Array.from(livesWrap.querySelectorAll(".starry-heart")) : [];
-
-  if (!board || cells.length !== 9 || !overlayEl || !playBtn || !startBtn) {
-    return;
-  }
-
-  // Preload all 5 PNG sprites for zero-flicker pop-ups
-  Object.values(SPRITES).forEach((src) => {
-    const pre = new Image();
-    pre.src = src;
-  });
-
-  // Pre-fetch custom audio bytes immediately; decode lazily on first user gesture
-  function fetchAudioRaw(url) {
-    return fetch(url)
-      .then((res) => (res.ok ? res.arrayBuffer() : null))
-      .catch(() => null);
-  }
-
-  const sfxRawPromises = {
-    hits: SFX_URLS.hits.map(fetchAudioRaw),
-    dere: fetchAudioRaw(SFX_URLS.dere),
-    bocchi: fetchAudioRaw(SFX_URLS.bocchi),
-  };
-  const sfxBuffers = {
-    hits: new Array(SFX_URLS.hits.length).fill(null),
-    dere: null,
-    bocchi: null,
-  };
-
-  let bestScore = 0;
-  try {
-    const saved = Number(localStorage.getItem(BEST_KEY));
-    if (!Number.isNaN(saved) && saved > 0) bestScore = saved;
-  } catch {
-    // Ignore storage error
-  }
-  if (bestEl) bestEl.textContent = String(bestScore);
-
-  let running = false;
-  let score = 0;
-  let combo = 0;
-  let maxCombo = 0;
-  let timeLeft = ROUND_SECONDS;
-  let lives = MAX_LIVES;
-  let sfxOn = true;
-  let lastSlot = -1;
-  let lastHitIdx = -1;
-  let sfxDecodeStarted = false;
-
-  let roundTimer = null;
-  let spawnTimer = null;
-  let stickStrikeTimer = null;
-  let stickTouchHideTimer = null;
-  let audioCtx = null;
-
-  const activeSlots = new Map();
-
   function setSvgHidden(el, shouldHide) {
     if (!el) return;
     if (shouldHide) el.setAttribute("hidden", "");
     else el.removeAttribute("hidden");
   }
 
-  function ensureAudioContext() {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return null;
-    if (!audioCtx) audioCtx = new Ctx();
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume().catch(() => {});
+  // Preload sprites cleanly for zero-flicker draws
+  Object.values(SPRITES).forEach((src) => {
+    const pre = new Image();
+    pre.src = src;
+  });
+
+  function createStarrySfx() {
+    function fetchAudioRaw(url) {
+      return fetch(url)
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .catch(() => null);
     }
-    return audioCtx;
+
+    const rawPromises = {
+      hits: SFX_URLS.hits.map(fetchAudioRaw),
+      dere: fetchAudioRaw(SFX_URLS.dere),
+      bocchi: fetchAudioRaw(SFX_URLS.bocchi),
+    };
+    const buffers = {
+      hits: new Array(SFX_URLS.hits.length).fill(null),
+      dere: null,
+      bocchi: null,
+    };
+
+    let sfxOn = true;
+    let lastHitIdx = -1;
+    let decodeStarted = false;
+    let audioCtx = null;
+    const listeners = new Set();
+
+    function ensureAudioContext() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function decodeRawInto(rawPromise, ctx, assign) {
+      rawPromise
+        .then((buf) => (buf ? ctx.decodeAudioData(buf.slice(0)) : null))
+        .then((decoded) => {
+          if (decoded) assign(decoded);
+        })
+        .catch(() => {});
+    }
+
+    function prime() {
+      const ctx = ensureAudioContext();
+      if (!ctx || decodeStarted) return;
+      decodeStarted = true;
+      rawPromises.hits.forEach((p, idx) => {
+        decodeRawInto(p, ctx, (decoded) => {
+          buffers.hits[idx] = decoded;
+        });
+      });
+      decodeRawInto(rawPromises.dere, ctx, (decoded) => {
+        buffers.dere = decoded;
+      });
+      decodeRawInto(rawPromises.bocchi, ctx, (decoded) => {
+        buffers.bocchi = decoded;
+      });
+    }
+
+    function playSynth(kind, currentCombo) {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const gain = ctx.createGain();
+      const osc = ctx.createOscillator();
+
+      if (kind === "nijika") {
+        const pitchBoost = Math.min(currentCombo, 10) * 18;
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(220 + pitchBoost, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.09);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      } else if (kind === "dorito") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.setValueAtTime(990, now + 0.055);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      } else if (kind === "miss") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(125, now);
+        osc.frequency.exponentialRampToValueAtTime(58, now + 0.045);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      } else {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(165, now);
+        osc.frequency.linearRampToValueAtTime(92, now + 0.18);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      }
+    }
+
+    function playBuffer(buffer, volume) {
+      const ctx = ensureAudioContext();
+      if (!ctx || !buffer) return false;
+      const source = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      source.buffer = buffer;
+      gain.gain.setValueAtTime(volume, ctx.currentTime);
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      source.start(0);
+      return true;
+    }
+
+    function playHtmlAudioFallback(url, volume, kind, currentCombo) {
+      try {
+        const clip = new Audio(url);
+        clip.volume = volume;
+        const p = clip.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => playSynth(kind, currentCombo));
+        }
+      } catch {
+        playSynth(kind, currentCombo);
+      }
+    }
+
+    function pickNextHitIndex() {
+      const total = SFX_URLS.hits.length;
+      if (total <= 1) return 0;
+      let idx = Math.floor(Math.random() * total);
+      if (idx === lastHitIdx) {
+        idx = (idx + 1 + Math.floor(Math.random() * (total - 1))) % total;
+      }
+      lastHitIdx = idx;
+      return idx;
+    }
+
+    function play(kind, currentCombo = 0) {
+      if (!sfxOn) return;
+      prime();
+
+      if (kind === "nijika") {
+        const idx = pickNextHitIndex();
+        if (!playBuffer(buffers.hits[idx], 0.78)) {
+          playHtmlAudioFallback(SFX_URLS.hits[idx], 0.78, "nijika", currentCombo);
+        }
+      } else if (kind === "dorito") {
+        if (!playBuffer(buffers.dere, 0.85)) {
+          playHtmlAudioFallback(SFX_URLS.dere, 0.85, "dorito", currentCombo);
+        }
+      } else if (kind === "miss") {
+        playSynth("miss", 0);
+      } else {
+        if (!playBuffer(buffers.bocchi, 0.88)) {
+          playHtmlAudioFallback(SFX_URLS.bocchi, 0.88, "bocchi", currentCombo);
+        }
+      }
+    }
+
+    function notify() {
+      listeners.forEach((fn) => fn(sfxOn));
+    }
+
+    function bindButton(btn, onIcon, offIcon) {
+      if (!btn) return;
+      const sync = (enabled) => {
+        btn.setAttribute("aria-pressed", enabled ? "false" : "true");
+        btn.setAttribute("aria-label", enabled ? "Tắt âm thanh game" : "Bật âm thanh game");
+        setSvgHidden(onIcon, !enabled);
+        setSvgHidden(offIcon, enabled);
+      };
+      listeners.add(sync);
+      sync(sfxOn);
+      btn.addEventListener("click", () => {
+        sfxOn = !sfxOn;
+        notify();
+      });
+    }
+
+    return { prime, play, bindButton };
   }
 
-  function decodeRawInto(rawPromise, ctx, assign) {
-    rawPromise
-      .then((buf) => (buf ? ctx.decodeAudioData(buf.slice(0)) : null))
-      .then((decoded) => {
-        if (decoded) assign(decoded);
-      })
-      .catch(() => {});
+  // Top-layer exit fallback for Firefox / Safari when overlay or allow-discrete is absent
+  let supportsDisplayTransition;
+  function canTransitionDisplay() {
+    if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+    if (!window.CSS?.supports?.("transition-behavior", "allow-discrete") || !document.body) {
+      return false;
+    }
+    const probe = document.createElement("div");
+    probe.style.cssText = "transition: display 1s allow-discrete !important; display: block;";
+    document.body.appendChild(probe);
+    getComputedStyle(probe).display;
+    probe.style.display = "none";
+    supportsDisplayTransition = getComputedStyle(probe).display === "block";
+    probe.remove();
+    return supportsDisplayTransition;
   }
 
-  function primeCustomSfx() {
-    const ctx = ensureAudioContext();
-    if (!ctx || sfxDecodeStarted) return;
-    sfxDecodeStarted = true;
-    sfxRawPromises.hits.forEach((rawPromise, idx) => {
-      decodeRawInto(rawPromise, ctx, (decoded) => {
-        sfxBuffers.hits[idx] = decoded;
+  function supportsTopLayerExit() {
+    return window.CSS?.supports?.("overlay", "auto") && canTransitionDisplay();
+  }
+
+  async function closeTopLayer(dialog) {
+    if (!dialog || !dialog.open || dialog.hasAttribute("data-closing")) return;
+    if (!supportsTopLayerExit()) {
+      dialog.setAttribute("data-closing", "");
+      const animations = dialog.getAnimations({ subtree: true });
+      if (animations.length > 0) {
+        await Promise.race([
+          Promise.allSettled(animations.map((a) => a.finished)),
+          new Promise((r) => setTimeout(r, 420)),
+        ]);
+      }
+      if (!dialog.hasAttribute("data-closing")) return;
+      dialog.removeAttribute("data-closing");
+    }
+    dialog.close();
+  }
+
+  function installLightDismissFallback(dialog) {
+    if (!dialog || "closedBy" in HTMLDialogElement.prototype) return;
+    const isOutside = (e) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    dialog.addEventListener("pointerdown", (e) => {
+      pressedOutside = isOutside(e);
+    });
+    dialog.addEventListener("pointerup", (e) => {
+      if (pressedOutside && isOutside(e)) {
+        closeTopLayer(dialog);
+      }
+    });
+  }
+
+  // Game 1: STARRY Pop-up (3x3 Whack-a-Mole)
+  function initStarryPopup(sfx, onBestChange) {
+    const BEST_KEY = "erist_starry_best";
+    const ROUND_SECONDS = 30;
+    const MAX_LIVES = 3;
+
+    const board = document.getElementById("starry-board");
+    const cells = Array.from(document.querySelectorAll(".starry-cell"));
+    const stickEl = document.getElementById("starry-stick");
+    const overlayEl = document.getElementById("starry-overlay");
+    const ovTitleEl = document.getElementById("starry-ov-title");
+    const ovSubEl = document.getElementById("starry-ov-sub");
+    const ovResultEl = document.getElementById("starry-ov-result");
+    const playBtn = document.getElementById("starry-play-btn");
+    const startBtn = document.getElementById("starry-start");
+    const sfxBtn = document.getElementById("starry-sfx");
+    const sfxOnIcon = document.getElementById("starry-ico-sfx-on");
+    const sfxOffIcon = document.getElementById("starry-ico-sfx-off");
+    const scoreEl = document.getElementById("starry-score");
+    const comboEl = document.getElementById("starry-combo");
+    const timeEl = document.getElementById("starry-time");
+    const bestEl = document.getElementById("starry-best");
+    const livesWrap = document.getElementById("starry-lives");
+    const hearts = livesWrap ? Array.from(livesWrap.querySelectorAll(".starry-heart")) : [];
+
+    if (!board || cells.length !== 9 || !overlayEl || !playBtn || !startBtn) {
+      return { stop: () => {}, getBest: () => 0 };
+    }
+
+    sfx.bindButton(sfxBtn, sfxOnIcon, sfxOffIcon);
+
+    let bestScore = 0;
+    try {
+      const saved = Number(localStorage.getItem(BEST_KEY));
+      if (!Number.isNaN(saved) && saved > 0) bestScore = saved;
+    } catch {
+      // Ignore storage error
+    }
+    if (bestEl) bestEl.textContent = String(bestScore);
+
+    let running = false;
+    let score = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let timeLeft = ROUND_SECONDS;
+    let lives = MAX_LIVES;
+    let lastSlot = -1;
+
+    let roundTimer = null;
+    let spawnTimer = null;
+    let stickStrikeTimer = null;
+    let stickTouchHideTimer = null;
+
+    const activeSlots = new Map();
+
+    function updateHud() {
+      if (scoreEl) scoreEl.textContent = String(score);
+      if (comboEl) comboEl.textContent = `x${combo}`;
+      if (timeEl) timeEl.textContent = `${timeLeft}s`;
+      if (bestEl) bestEl.textContent = String(bestScore);
+      if (livesWrap) livesWrap.setAttribute("aria-label", `Còn ${Math.max(0, lives)} tim`);
+      hearts.forEach((h, i) => {
+        h.classList.toggle("is-lost", i >= lives);
+      });
+    }
+
+    function clearCell(slotIdx) {
+      const cell = cells[slotIdx];
+      const state = activeSlots.get(slotIdx);
+      if (state && state.timeoutId) clearTimeout(state.timeoutId);
+      activeSlots.delete(slotIdx);
+      if (!cell) return;
+      cell.classList.remove("is-active");
+      delete cell.dataset.kind;
+    }
+
+    function clearAllCells() {
+      for (let i = 0; i < cells.length; i++) {
+        clearCell(i);
+      }
+    }
+
+    function triggerFx(cell, text, cls) {
+      const fx = cell.querySelector(".starry-fx");
+      if (!fx) return;
+      fx.className = `starry-fx ${cls}`;
+      fx.textContent = text;
+      void fx.offsetWidth;
+      fx.classList.add("is-pop");
+    }
+
+    function positionStickAt(boardX, boardY, transient) {
+      if (!stickEl) return;
+      const w = stickEl.offsetWidth || 72;
+      const h = stickEl.offsetHeight || 103;
+      const tx = Math.round(boardX - w * 0.14);
+      const ty = Math.round(boardY - h * 0.9);
+      stickEl.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+      stickEl.classList.add("is-visible");
+      if (transient) {
+        if (stickTouchHideTimer) clearTimeout(stickTouchHideTimer);
+        stickTouchHideTimer = setTimeout(() => {
+          stickEl.classList.remove("is-visible");
+        }, 260);
+      }
+    }
+
+    function animateStrike() {
+      if (!stickEl) return;
+      if (stickStrikeTimer) clearTimeout(stickStrikeTimer);
+      stickEl.classList.remove("is-striking");
+      void stickEl.offsetWidth;
+      stickEl.classList.add("is-striking");
+      stickStrikeTimer = setTimeout(() => {
+        stickEl.classList.remove("is-striking");
+      }, 115);
+    }
+
+    function spawnOne() {
+      if (!running) return;
+      const elapsed = ROUND_SECONDS - timeLeft;
+      const maxActive = elapsed >= 15 ? 3 : 2;
+      if (activeSlots.size >= maxActive) return;
+
+      const freeSlots = [];
+      for (let i = 0; i < cells.length; i++) {
+        if (!activeSlots.has(i) && i !== lastSlot) freeSlots.push(i);
+      }
+      if (freeSlots.length === 0) return;
+
+      const slot = freeSlots[Math.floor(Math.random() * freeSlots.length)];
+      lastSlot = slot;
+
+      const roll = Math.random();
+      const kind = roll < 0.58 ? "nijika" : roll < 0.74 ? "dorito" : "bocchi";
+      const cell = cells[slot];
+      const popImg = cell.querySelector(".starry-pop");
+      if (!popImg) return;
+
+      popImg.src = SPRITES[kind];
+      popImg.hidden = false;
+      cell.dataset.kind = kind;
+      void popImg.offsetWidth;
+      cell.classList.add("is-active");
+
+      const progress = elapsed / ROUND_SECONDS;
+      const baseStay = 1220 - progress * 460;
+      const stayMs = Math.round(kind === "dorito" ? baseStay * 0.84 : baseStay);
+
+      const timeoutId = setTimeout(() => {
+        clearCell(slot);
+      }, stayMs);
+
+      activeSlots.set(slot, { kind, hit: false, timeoutId });
+    }
+
+    function scheduleNextSpawn() {
+      if (!running) return;
+      spawnOne();
+      const progress = (ROUND_SECONDS - timeLeft) / ROUND_SECONDS;
+      const delay = Math.round(800 - progress * 340 + (Math.random() * 140 - 70));
+      spawnTimer = setTimeout(scheduleNextSpawn, Math.max(360, delay));
+    }
+
+    function rankLabel(s) {
+      if (s >= 420) return "Kessoku Headliner";
+      if (s >= 260) return "STARRY Ace Drummer";
+      if (s >= 140) return "Live House Regular";
+      return "Soundcheck Trainee";
+    }
+
+    function endGame(outOfLives) {
+      running = false;
+      if (roundTimer) clearInterval(roundTimer);
+      if (spawnTimer) clearTimeout(spawnTimer);
+      roundTimer = null;
+      spawnTimer = null;
+      clearAllCells();
+      board.classList.remove("is-playing");
+      if (stickEl) stickEl.classList.remove("is-visible", "is-striking");
+
+      let isNewBest = false;
+      if (score > bestScore) {
+        bestScore = score;
+        isNewBest = true;
+        try {
+          localStorage.setItem(BEST_KEY, String(bestScore));
+        } catch {
+          // Ignore storage error
+        }
+        onBestChange(bestScore);
+      }
+      updateHud();
+
+      if (ovTitleEl) ovTitleEl.textContent = outOfLives ? "Bocchi tan chảy mất rồi!" : "Hết giờ diễn!";
+      if (ovSubEl) {
+        ovSubEl.textContent = isNewBest
+          ? `Kỷ lục mới: ${score} điểm • ${rankLabel(score)}`
+          : `Hạng: ${rankLabel(score)} — Thử lại để phá mốc ${bestScore}!`;
+      }
+      if (ovResultEl) {
+        ovResultEl.textContent = `Score: ${score} • Max Combo: x${maxCombo} • Best: ${bestScore}`;
+        ovResultEl.hidden = false;
+      }
+      playBtn.textContent = "Chơi lại";
+      startBtn.textContent = "Chơi lại";
+      overlayEl.hidden = false;
+    }
+
+    function stopGame() {
+      running = false;
+      if (roundTimer) clearInterval(roundTimer);
+      if (spawnTimer) clearTimeout(spawnTimer);
+      roundTimer = null;
+      spawnTimer = null;
+      clearAllCells();
+      board.classList.remove("is-playing");
+      if (stickEl) stickEl.classList.remove("is-visible", "is-striking");
+
+      score = 0;
+      combo = 0;
+      maxCombo = 0;
+      timeLeft = ROUND_SECONDS;
+      lives = MAX_LIVES;
+      updateHud();
+
+      if (ovTitleEl) ovTitleEl.textContent = "STARRY Pop-up";
+      if (ovSubEl) ovSubEl.textContent = "Dùng dùi trống gõ nhanh Nijika & Dorito — né Bocchi đang hoảng loạn!";
+      if (ovResultEl) ovResultEl.hidden = true;
+      playBtn.textContent = "Bắt đầu chơi";
+      startBtn.textContent = "Chơi ngay";
+      overlayEl.hidden = false;
+    }
+
+    function startGame() {
+      if (roundTimer) clearInterval(roundTimer);
+      if (spawnTimer) clearTimeout(spawnTimer);
+      clearAllCells();
+      sfx.prime();
+
+      score = 0;
+      combo = 0;
+      maxCombo = 0;
+      timeLeft = ROUND_SECONDS;
+      lives = MAX_LIVES;
+      lastSlot = -1;
+      running = true;
+
+      overlayEl.hidden = true;
+      board.classList.add("is-playing");
+      startBtn.textContent = "Chơi lại";
+      updateHud();
+
+      roundTimer = setInterval(() => {
+        if (!running) return;
+        timeLeft -= 1;
+        updateHud();
+        if (timeLeft <= 0) {
+          endGame(false);
+        }
+      }, 1000);
+
+      scheduleNextSpawn();
+    }
+
+    function hitSlot(slotIdx, pointerEvent) {
+      if (!running) return;
+      const cell = cells[slotIdx];
+      if (!cell) return;
+
+      const boardRect = board.getBoundingClientRect();
+      if (pointerEvent && typeof pointerEvent.clientX === "number" && pointerEvent.clientX > 0) {
+        const x = pointerEvent.clientX - boardRect.left;
+        const y = pointerEvent.clientY - boardRect.top;
+        positionStickAt(x, y, pointerEvent.pointerType !== "mouse");
+      } else {
+        const cellRect = cell.getBoundingClientRect();
+        positionStickAt(
+          cellRect.left - boardRect.left + cellRect.width * 0.5,
+          cellRect.top - boardRect.top + cellRect.height * 0.48,
+          true
+        );
+      }
+      animateStrike();
+
+      const state = activeSlots.get(slotIdx);
+      if (!state || state.hit) {
+        if (!state && combo > 0) {
+          combo = 0;
+          updateHud();
+        }
+        return;
+      }
+
+      state.hit = true;
+      if (state.kind === "nijika") {
+        combo += 1;
+        if (combo > maxCombo) maxCombo = combo;
+        const pts = 10 + Math.min(combo - 1, 10) * 2;
+        score += pts;
+        cell.classList.add("is-hit-good");
+        triggerFx(cell, `+${pts}`, "fx-good");
+        sfx.play("nijika", combo);
+      } else if (state.kind === "dorito") {
+        combo += 2;
+        if (combo > maxCombo) maxCombo = combo;
+        const pts = 30 + Math.min(combo, 12) * 2;
+        score += pts;
+        cell.classList.add("is-hit-good");
+        triggerFx(cell, `+${pts} ★`, "fx-dorito");
+        sfx.play("dorito", combo);
+      } else {
+        lives -= 1;
+        combo = 0;
+        cell.classList.add("is-hit-bad");
+        triggerFx(cell, "−1 ♥", "fx-bad");
+        board.classList.remove("is-shake");
+        void board.offsetWidth;
+        board.classList.add("is-shake");
+        sfx.play("bocchi", 0);
+      }
+
+      updateHud();
+      setTimeout(() => {
+        cell.classList.remove("is-hit-good", "is-hit-bad");
+        clearCell(slotIdx);
+        if (running && lives <= 0) {
+          endGame(true);
+        }
+      }, 110);
+    }
+
+    board.addEventListener("pointermove", (e) => {
+      if (!running || e.pointerType !== "mouse") return;
+      const rect = board.getBoundingClientRect();
+      positionStickAt(e.clientX - rect.left, e.clientY - rect.top, false);
+    });
+
+    board.addEventListener("pointerleave", () => {
+      if (stickEl) stickEl.classList.remove("is-visible");
+    });
+
+    cells.forEach((cell) => {
+      cell.addEventListener("pointerdown", (e) => {
+        if (!running) return;
+        e.preventDefault();
+        hitSlot(Number(cell.dataset.slot), e);
       });
     });
-    decodeRawInto(sfxRawPromises.dere, ctx, (decoded) => {
-      sfxBuffers.dere = decoded;
+
+    const KEY_TO_SLOT = {
+      q: 0, w: 1, e: 2,
+      a: 3, s: 4, d: 5,
+      z: 6, x: 7, c: 8,
+      "1": 0, "2": 1, "3": 2,
+      "4": 3, "5": 4, "6": 5,
+      "7": 6, "8": 7, "9": 8,
+    };
+
+    document.addEventListener("keydown", (e) => {
+      if (!running || e.repeat) return;
+      const tag = e.target && e.target.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      const slot = KEY_TO_SLOT[e.key.toLowerCase()];
+      if (typeof slot === "number") {
+        hitSlot(slot, null);
+      }
     });
-    decodeRawInto(sfxRawPromises.bocchi, ctx, (decoded) => {
-      sfxBuffers.bocchi = decoded;
-    });
+
+    playBtn.addEventListener("click", startGame);
+    startBtn.addEventListener("click", startGame);
+
+    return { stop: stopGame, getBest: () => bestScore };
   }
 
-  function playSynthSfx(kind, currentCombo) {
-    const ctx = ensureAudioContext();
-    if (!ctx) return;
+  // Game 2: STARRY Aim Lab (CS2 x Nijika Flick Aim)
+  function initAimLab(sfx, onBestChange) {
+    const BEST_KEY = "erist_aim_best";
+    const XHAIR_KEY = "erist_aim_xhair";
+    const ROUND_SECONDS = 30;
+    const TARGET_SLOTS = 3;
 
-    const now = ctx.currentTime;
-    const gain = ctx.createGain();
-    const osc = ctx.createOscillator();
+    const arena = document.getElementById("aim-arena");
+    const targetsEl = document.getElementById("aim-targets");
+    const fxLayer = document.getElementById("aim-fx-layer");
+    const xhairEl = document.getElementById("aim-crosshair");
+    const overlayEl = document.getElementById("aim-overlay");
+    const ovTitleEl = document.getElementById("aim-ov-title");
+    const ovSubEl = document.getElementById("aim-ov-sub");
+    const ovResultEl = document.getElementById("aim-ov-result");
+    const playBtn = document.getElementById("aim-play-btn");
+    const startBtn = document.getElementById("aim-start");
+    const sfxBtn = document.getElementById("aim-sfx");
+    const sfxOnIcon = document.getElementById("aim-ico-sfx-on");
+    const sfxOffIcon = document.getElementById("aim-ico-sfx-off");
+    const scoreEl = document.getElementById("aim-score");
+    const accEl = document.getElementById("aim-acc");
+    const avgEl = document.getElementById("aim-avg");
+    const streakEl = document.getElementById("aim-streak");
+    const timeEl = document.getElementById("aim-time");
+    const bestEl = document.getElementById("aim-best");
+    const colorBtns = Array.from(document.querySelectorAll(".aim-color-btn"));
 
-    if (kind === "nijika") {
-      const pitchBoost = Math.min(currentCombo, 10) * 18;
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(220 + pitchBoost, now);
-      osc.frequency.exponentialRampToValueAtTime(95, now + 0.09);
-      gain.gain.setValueAtTime(0.16, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.11);
-    } else if (kind === "dorito") {
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(660, now);
-      osc.frequency.setValueAtTime(990, now + 0.055);
-      gain.gain.setValueAtTime(0.15, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.17);
-    } else {
-      osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(165, now);
-      osc.frequency.linearRampToValueAtTime(92, now + 0.18);
-      gain.gain.setValueAtTime(0.14, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.2);
+    if (!arena || !targetsEl || !fxLayer || !overlayEl || !playBtn || !startBtn) {
+      return { stop: () => {}, getBest: () => 0 };
     }
-  }
 
-  function playBuffer(buffer, volume) {
-    const ctx = ensureAudioContext();
-    if (!ctx || !buffer) return false;
-    const source = ctx.createBufferSource();
-    const gain = ctx.createGain();
-    source.buffer = buffer;
-    gain.gain.setValueAtTime(volume, ctx.currentTime);
-    source.connect(gain);
-    gain.connect(ctx.destination);
-    source.start(0);
-    return true;
-  }
+    sfx.bindButton(sfxBtn, sfxOnIcon, sfxOffIcon);
 
-  function playHtmlAudioFallback(url, volume, kind, currentCombo) {
+    let bestScore = 0;
     try {
-      const clip = new Audio(url);
-      clip.volume = volume;
-      const p = clip.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => playSynthSfx(kind, currentCombo));
-      }
+      const saved = Number(localStorage.getItem(BEST_KEY));
+      if (!Number.isNaN(saved) && saved > 0) bestScore = saved;
     } catch {
-      playSynthSfx(kind, currentCombo);
+      // Ignore storage error
     }
-  }
-
-  function pickNextHitIndex() {
-    const total = SFX_URLS.hits.length;
-    if (total <= 1) return 0;
-    let idx = Math.floor(Math.random() * total);
-    if (idx === lastHitIdx) {
-      idx = (idx + 1 + Math.floor(Math.random() * (total - 1))) % total;
-    }
-    lastHitIdx = idx;
-    return idx;
-  }
-
-  function playSfx(kind, currentCombo) {
-    if (!sfxOn) return;
-    primeCustomSfx();
-
-    if (kind === "nijika") {
-      const idx = pickNextHitIndex();
-      if (!playBuffer(sfxBuffers.hits[idx], 0.78)) {
-        playHtmlAudioFallback(SFX_URLS.hits[idx], 0.78, "nijika", currentCombo);
-      }
-    } else if (kind === "dorito") {
-      if (!playBuffer(sfxBuffers.dere, 0.85)) {
-        playHtmlAudioFallback(SFX_URLS.dere, 0.85, "dorito", currentCombo);
-      }
-    } else {
-      if (!playBuffer(sfxBuffers.bocchi, 0.88)) {
-        playHtmlAudioFallback(SFX_URLS.bocchi, 0.88, "bocchi", currentCombo);
-      }
-    }
-  }
-
-  function updateHud() {
-    if (scoreEl) scoreEl.textContent = String(score);
-    if (comboEl) comboEl.textContent = `x${combo}`;
-    if (timeEl) timeEl.textContent = `${timeLeft}s`;
     if (bestEl) bestEl.textContent = String(bestScore);
-    if (livesWrap) livesWrap.setAttribute("aria-label", `Còn ${Math.max(0, lives)} tim`);
-    hearts.forEach((h, i) => {
-      h.classList.toggle("is-lost", i >= lives);
-    });
-  }
 
-  function clearCell(slotIdx) {
-    const cell = cells[slotIdx];
-    const state = activeSlots.get(slotIdx);
-    if (state && state.timeoutId) clearTimeout(state.timeoutId);
-    activeSlots.delete(slotIdx);
-    if (!cell) return;
-    cell.classList.remove("is-active");
-    delete cell.dataset.kind;
-  }
-
-  function clearAllCells() {
-    for (let i = 0; i < cells.length; i++) {
-      clearCell(i);
-    }
-  }
-
-  function triggerFx(cell, text, cls) {
-    const fx = cell.querySelector(".starry-fx");
-    if (!fx) return;
-    fx.className = `starry-fx ${cls}`;
-    fx.textContent = text;
-    void fx.offsetWidth;
-    fx.classList.add("is-pop");
-  }
-
-  function positionStickAt(boardX, boardY, transient) {
-    if (!stickEl) return;
-    const w = stickEl.offsetWidth || 72;
-    const h = stickEl.offsetHeight || 103;
-    // Anchor bottom-left tip (~14% X, ~90% Y) right on pointer coordinates
-    const tx = Math.round(boardX - w * 0.14);
-    const ty = Math.round(boardY - h * 0.9);
-    stickEl.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
-    stickEl.classList.add("is-visible");
-    if (transient) {
-      if (stickTouchHideTimer) clearTimeout(stickTouchHideTimer);
-      stickTouchHideTimer = setTimeout(() => {
-        stickEl.classList.remove("is-visible");
-      }, 260);
-    }
-  }
-
-  function animateStrike() {
-    if (!stickEl) return;
-    if (stickStrikeTimer) clearTimeout(stickStrikeTimer);
-    stickEl.classList.remove("is-striking");
-    void stickEl.offsetWidth;
-    stickEl.classList.add("is-striking");
-    stickStrikeTimer = setTimeout(() => {
-      stickEl.classList.remove("is-striking");
-    }, 115);
-  }
-
-  function spawnOne() {
-    if (!running) return;
-    const elapsed = ROUND_SECONDS - timeLeft;
-    const maxActive = elapsed >= 15 ? 3 : 2;
-    if (activeSlots.size >= maxActive) return;
-
-    const freeSlots = [];
-    for (let i = 0; i < cells.length; i++) {
-      if (!activeSlots.has(i) && i !== lastSlot) freeSlots.push(i);
-    }
-    if (freeSlots.length === 0) return;
-
-    const slot = freeSlots[Math.floor(Math.random() * freeSlots.length)];
-    lastSlot = slot;
-
-    const roll = Math.random();
-    const kind = roll < 0.58 ? "nijika" : roll < 0.74 ? "dorito" : "bocchi";
-    const cell = cells[slot];
-    const popImg = cell.querySelector(".starry-pop");
-    if (!popImg) return;
-
-    popImg.src = SPRITES[kind];
-    popImg.hidden = false;
-    cell.dataset.kind = kind;
-    void popImg.offsetWidth;
-    cell.classList.add("is-active");
-
-    const progress = elapsed / ROUND_SECONDS;
-    const baseStay = 1220 - progress * 460;
-    const stayMs = Math.round(kind === "dorito" ? baseStay * 0.84 : baseStay);
-
-    const timeoutId = setTimeout(() => {
-      clearCell(slot);
-    }, stayMs);
-
-    activeSlots.set(slot, { kind, hit: false, timeoutId });
-  }
-
-  function scheduleNextSpawn() {
-    if (!running) return;
-    spawnOne();
-    const progress = (ROUND_SECONDS - timeLeft) / ROUND_SECONDS;
-    const delay = Math.round(800 - progress * 340 + (Math.random() * 140 - 70));
-    spawnTimer = setTimeout(scheduleNextSpawn, Math.max(360, delay));
-  }
-
-  function rankLabel(s) {
-    if (s >= 420) return "Kessoku Headliner";
-    if (s >= 260) return "STARRY Ace Drummer";
-    if (s >= 140) return "Live House Regular";
-    return "Soundcheck Trainee";
-  }
-
-  function endGame(outOfLives) {
-    running = false;
-    if (roundTimer) clearInterval(roundTimer);
-    if (spawnTimer) clearTimeout(spawnTimer);
-    roundTimer = null;
-    spawnTimer = null;
-    clearAllCells();
-    board.classList.remove("is-playing");
-    if (stickEl) stickEl.classList.remove("is-visible", "is-striking");
-
-    let isNewBest = false;
-    if (score > bestScore) {
-      bestScore = score;
-      isNewBest = true;
+    function applyXhairColor(color) {
+      const valid = ["green", "gold", "cyan"].includes(color) ? color : "green";
+      arena.dataset.xhair = valid;
+      colorBtns.forEach((b) => {
+        const active = b.dataset.xhair === valid;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", active ? "true" : "false");
+      });
       try {
-        localStorage.setItem(BEST_KEY, String(bestScore));
+        localStorage.setItem(XHAIR_KEY, valid);
       } catch {
         // Ignore storage error
       }
     }
-    updateHud();
 
-    if (ovTitleEl) ovTitleEl.textContent = outOfLives ? "Bocchi tan chảy mất rồi!" : "Hết giờ diễn!";
-    if (ovSubEl) {
-      ovSubEl.textContent = isNewBest
-        ? `Kỷ lục mới: ${score} điểm • ${rankLabel(score)}`
-        : `Hạng: ${rankLabel(score)} — Thử lại để phá mốc ${bestScore}!`;
+    try {
+      const savedColor = localStorage.getItem(XHAIR_KEY);
+      if (savedColor) applyXhairColor(savedColor);
+    } catch {
+      // Ignore storage error
     }
-    if (ovResultEl) {
-      ovResultEl.textContent = `Score: ${score} • Max Combo: x${maxCombo} • Best: ${bestScore}`;
-      ovResultEl.hidden = false;
+
+    colorBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applyXhairColor(btn.dataset.xhair);
+      });
+    });
+
+    let running = false;
+    let score = 0;
+    let hits = 0;
+    let shots = 0;
+    let streak = 0;
+    let maxStreak = 0;
+    let totalFlickMs = 0;
+    let flickCount = 0;
+    let timeLeft = ROUND_SECONDS;
+    let nextTargetId = 1;
+
+    let roundTimer = null;
+    let fireTimer = null;
+    let hitmarkerTimer = null;
+    const activeTargets = new Map();
+
+    function updateHud() {
+      const acc = shots > 0 ? Math.round((hits / shots) * 100) : 100;
+      const avg = flickCount > 0 ? `${Math.round(totalFlickMs / flickCount)}ms` : "--ms";
+      if (scoreEl) scoreEl.textContent = String(score);
+      if (accEl) accEl.textContent = `${acc}%`;
+      if (avgEl) avgEl.textContent = avg;
+      if (streakEl) streakEl.textContent = `x${streak}`;
+      if (timeEl) timeEl.textContent = `${timeLeft}s`;
+      if (bestEl) bestEl.textContent = String(bestScore);
     }
-    playBtn.textContent = "Chơi lại";
-    startBtn.textContent = "Chơi lại";
-    overlayEl.hidden = false;
-  }
 
-  function startGame() {
-    if (roundTimer) clearInterval(roundTimer);
-    if (spawnTimer) clearTimeout(spawnTimer);
-    clearAllCells();
-    primeCustomSfx();
+    function positionXhairAt(x, y) {
+      if (!xhairEl) return;
+      xhairEl.style.transform = `translate3d(${Math.round(x - 16)}px, ${Math.round(y - 16)}px, 0)`;
+      xhairEl.classList.add("is-visible");
+    }
 
-    score = 0;
-    combo = 0;
-    maxCombo = 0;
-    timeLeft = ROUND_SECONDS;
-    lives = MAX_LIVES;
-    lastSlot = -1;
-    running = true;
+    function pulseCrosshair(didHit) {
+      if (!xhairEl) return;
+      if (fireTimer) clearTimeout(fireTimer);
+      xhairEl.classList.add("is-firing");
+      fireTimer = setTimeout(() => {
+        xhairEl.classList.remove("is-firing");
+      }, 90);
 
-    overlayEl.hidden = true;
-    board.classList.add("is-playing");
-    startBtn.textContent = "Chơi lại";
-    updateHud();
-
-    roundTimer = setInterval(() => {
-      if (!running) return;
-      timeLeft -= 1;
-      updateHud();
-      if (timeLeft <= 0) {
-        endGame(false);
+      if (didHit) {
+        if (hitmarkerTimer) clearTimeout(hitmarkerTimer);
+        xhairEl.classList.add("is-hit");
+        hitmarkerTimer = setTimeout(() => {
+          xhairEl.classList.remove("is-hit");
+        }, 120);
       }
-    }, 1000);
+    }
 
-    scheduleNextSpawn();
-  }
+    function spawnFx(x, y, text, cls) {
+      const node = document.createElement("span");
+      node.className = `aim-fx ${cls}`;
+      node.style.left = `${Math.round(x)}px`;
+      node.style.top = `${Math.round(y)}px`;
+      node.textContent = text;
+      fxLayer.appendChild(node);
+      setTimeout(() => node.remove(), 540);
+    }
 
-  function hitSlot(slotIdx, pointerEvent) {
-    if (!running) return;
-    const cell = cells[slotIdx];
-    if (!cell) return;
+    function spawnMissPing(x, y) {
+      const node = document.createElement("span");
+      node.className = "aim-fx-miss";
+      node.style.left = `${Math.round(x)}px`;
+      node.style.top = `${Math.round(y)}px`;
+      fxLayer.appendChild(node);
+      setTimeout(() => node.remove(), 340);
+    }
 
-    const boardRect = board.getBoundingClientRect();
-    if (pointerEvent && typeof pointerEvent.clientX === "number" && pointerEvent.clientX > 0) {
-      const x = pointerEvent.clientX - boardRect.left;
-      const y = pointerEvent.clientY - boardRect.top;
-      positionStickAt(x, y, pointerEvent.pointerType !== "mouse");
-    } else {
-      const cellRect = cell.getBoundingClientRect();
-      positionStickAt(
-        cellRect.left - boardRect.left + cellRect.width * 0.5,
-        cellRect.top - boardRect.top + cellRect.height * 0.48,
-        true
+    function removeTarget(id) {
+      const item = activeTargets.get(id);
+      if (!item) return;
+      if (item.expireId) clearTimeout(item.expireId);
+      activeTargets.delete(id);
+      item.el.remove();
+    }
+
+    function clearAllTargets() {
+      activeTargets.forEach((item) => {
+        if (item.expireId) clearTimeout(item.expireId);
+        item.el.remove();
+      });
+      activeTargets.clear();
+      targetsEl.innerHTML = "";
+    }
+
+    function pickPosition(w, h) {
+      const pad = 42;
+      const minX = pad;
+      const maxX = Math.max(pad + 1, w - pad);
+      const minY = pad;
+      const maxY = Math.max(pad + 1, h - pad);
+
+      let fallbackX = minX + Math.random() * (maxX - minX);
+      let fallbackY = minY + Math.random() * (maxY - minY);
+
+      for (let attempt = 0; attempt < 24; attempt++) {
+        const cx = minX + Math.random() * (maxX - minX);
+        const cy = minY + Math.random() * (maxY - minY);
+        let clear = true;
+        activeTargets.forEach((t) => {
+          if (Math.hypot(cx - t.x, cy - t.y) < 78) clear = false;
+        });
+        if (clear) return { x: cx, y: cy };
+        fallbackX = cx;
+        fallbackY = cy;
+      }
+      return { x: fallbackX, y: fallbackY };
+    }
+
+    function spawnOneTarget() {
+      if (!running) return;
+      const rect = arena.getBoundingClientRect();
+      const w = rect.width || 620;
+      const h = rect.height || 340;
+      const { x, y } = pickPosition(w, h);
+
+      let hasBocchi = false;
+      activeTargets.forEach((t) => {
+        if (t.kind === "bocchi") hasBocchi = true;
+      });
+
+      const roll = Math.random();
+      let kind = "nijika";
+      if (!hasBocchi && roll < 0.22) kind = "bocchi";
+      else if (roll < 0.48) kind = "dorito";
+
+      const id = nextTargetId++;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `aim-target is-${kind}`;
+      btn.style.left = `${Math.round(x)}px`;
+      btn.style.top = `${Math.round(y)}px`;
+      btn.setAttribute(
+        "aria-label",
+        kind === "dorito" ? "Bắn Dorito HS" : kind === "bocchi" ? "Tránh Bocchi" : "Bắn Nijika"
       );
-    }
-    animateStrike();
 
-    const state = activeSlots.get(slotIdx);
-    if (!state || state.hit) {
-      if (!state && combo > 0) {
-        combo = 0;
+      const img = document.createElement("img");
+      img.src = SPRITES[kind];
+      img.alt = "";
+      img.draggable = false;
+      btn.appendChild(img);
+
+      let expireId = null;
+      if (kind === "bocchi" || kind === "dorito") {
+        const ttl = kind === "bocchi" ? 1950 : 1750;
+        expireId = setTimeout(() => {
+          if (!running) return;
+          removeTarget(id);
+          maintainTargets();
+        }, ttl);
+      }
+
+      const targetData = { id, kind, x, y, spawnedAt: performance.now(), expireId, el: btn };
+      activeTargets.set(id, targetData);
+
+      btn.addEventListener("pointerdown", (e) => {
+        if (!running) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        const rectNow = arena.getBoundingClientRect();
+        if (e.pointerType === "mouse") {
+          positionXhairAt(e.clientX - rectNow.left, e.clientY - rectNow.top);
+        }
+
+        shots += 1;
+        const item = activeTargets.get(id);
+        if (!item) return;
+
+        const reactionMs = Math.min(2500, Math.max(40, Math.round(performance.now() - item.spawnedAt)));
+
+        if (item.kind === "nijika") {
+          hits += 1;
+          streak += 1;
+          if (streak > maxStreak) maxStreak = streak;
+          totalFlickMs += reactionMs;
+          flickCount += 1;
+          const pts = 100 + Math.min(streak - 1, 15) * 10;
+          score += pts;
+          pulseCrosshair(true);
+          spawnFx(item.x, item.y - 18, `+${pts}`, "fx-good");
+          sfx.play("nijika", streak);
+        } else if (item.kind === "dorito") {
+          hits += 1;
+          streak += 2;
+          if (streak > maxStreak) maxStreak = streak;
+          totalFlickMs += reactionMs;
+          flickCount += 1;
+          const pts = 250 + Math.min(streak, 15) * 15;
+          score += pts;
+          pulseCrosshair(true);
+          spawnFx(item.x, item.y - 18, `+${pts} HS ★`, "fx-dorito");
+          sfx.play("dorito", streak);
+        } else {
+          streak = 0;
+          score = Math.max(0, score - 150);
+          pulseCrosshair(false);
+          spawnFx(item.x, item.y - 18, "−150 BOCCHI!", "fx-bad");
+          arena.classList.remove("is-shake");
+          void arena.offsetWidth;
+          arena.classList.add("is-shake");
+          sfx.play("bocchi", 0);
+        }
+
+        removeTarget(id);
         updateHud();
-      }
-      return;
+        maintainTargets();
+      });
+
+      targetsEl.appendChild(btn);
     }
 
-    state.hit = true;
-    if (state.kind === "nijika") {
-      combo += 1;
-      if (combo > maxCombo) maxCombo = combo;
-      const pts = 10 + Math.min(combo - 1, 10) * 2;
-      score += pts;
-      cell.classList.add("is-hit-good");
-      triggerFx(cell, `+${pts}`, "fx-good");
-      playSfx("nijika", combo);
-    } else if (state.kind === "dorito") {
-      combo += 2;
-      if (combo > maxCombo) maxCombo = combo;
-      const pts = 30 + Math.min(combo, 12) * 2;
-      score += pts;
-      cell.classList.add("is-hit-good");
-      triggerFx(cell, `+${pts} ★`, "fx-dorito");
-      playSfx("dorito", combo);
-    } else {
-      lives -= 1;
-      combo = 0;
-      cell.classList.add("is-hit-bad");
-      triggerFx(cell, "−1 ♥", "fx-bad");
-      board.classList.remove("is-shake");
-      void board.offsetWidth;
-      board.classList.add("is-shake");
-      playSfx("bocchi", 0);
-    }
-
-    updateHud();
-    setTimeout(() => {
-      cell.classList.remove("is-hit-good", "is-hit-bad");
-      clearCell(slotIdx);
-      if (running && lives <= 0) {
-        endGame(true);
-      }
-    }, 110);
-  }
-
-  board.addEventListener("pointermove", (e) => {
-    if (!running || e.pointerType !== "mouse") return;
-    const rect = board.getBoundingClientRect();
-    positionStickAt(e.clientX - rect.left, e.clientY - rect.top, false);
-  });
-
-  board.addEventListener("pointerleave", () => {
-    if (stickEl) stickEl.classList.remove("is-visible");
-  });
-
-  cells.forEach((cell) => {
-    cell.addEventListener("pointerdown", (e) => {
+    function maintainTargets() {
       if (!running) return;
-      e.preventDefault();
-      hitSlot(Number(cell.dataset.slot), e);
+      while (activeTargets.size < TARGET_SLOTS) {
+        spawnOneTarget();
+      }
+    }
+
+    function rankLabel(s) {
+      if (s >= 4200) return "Global Flick Master";
+      if (s >= 2800) return "FACEIT Lv10 Rifler";
+      if (s >= 1500) return "STARRY Sharpshooter";
+      return "Aim Warmup";
+    }
+
+    function endGame() {
+      running = false;
+      if (roundTimer) clearInterval(roundTimer);
+      roundTimer = null;
+      clearAllTargets();
+      arena.classList.remove("is-playing");
+      if (xhairEl) xhairEl.classList.remove("is-visible", "is-firing", "is-hit");
+
+      let isNewBest = false;
+      if (score > bestScore) {
+        bestScore = score;
+        isNewBest = true;
+        try {
+          localStorage.setItem(BEST_KEY, String(bestScore));
+        } catch {
+          // Ignore storage error
+        }
+        onBestChange(bestScore);
+      }
+      updateHud();
+
+      const acc = shots > 0 ? Math.round((hits / shots) * 100) : 100;
+      const avg = flickCount > 0 ? `${Math.round(totalFlickMs / flickCount)}ms` : "--ms";
+
+      if (ovTitleEl) ovTitleEl.textContent = "Hết giờ Aim Lab!";
+      if (ovSubEl) {
+        ovSubEl.textContent = isNewBest
+          ? `Kỷ lục mới: ${score} điểm • ${rankLabel(score)}`
+          : `Hạng: ${rankLabel(score)} — Thử lại để vượt mốc ${bestScore}!`;
+      }
+      if (ovResultEl) {
+        ovResultEl.textContent = `Score: ${score} • Acc: ${acc}% • Avg: ${avg} • Max: x${maxStreak}`;
+        ovResultEl.hidden = false;
+      }
+      playBtn.textContent = "Tập lại";
+      startBtn.textContent = "Chơi lại";
+      overlayEl.hidden = false;
+    }
+
+    function stopGame() {
+      running = false;
+      if (roundTimer) clearInterval(roundTimer);
+      roundTimer = null;
+      clearAllTargets();
+      fxLayer.innerHTML = "";
+      arena.classList.remove("is-playing", "is-shake");
+      if (xhairEl) xhairEl.classList.remove("is-visible", "is-firing", "is-hit");
+
+      score = 0;
+      hits = 0;
+      shots = 0;
+      streak = 0;
+      maxStreak = 0;
+      totalFlickMs = 0;
+      flickCount = 0;
+      timeLeft = ROUND_SECONDS;
+      updateHud();
+
+      if (ovTitleEl) ovTitleEl.textContent = "STARRY Aim Lab";
+      if (ovSubEl) {
+        ovSubEl.textContent = "Flick nhanh trúng Nijika (+100) & Dorito HS (+250) — né Bocchi (−150)!";
+      }
+      if (ovResultEl) ovResultEl.hidden = true;
+      playBtn.textContent = "Bắt đầu tập ngắm";
+      startBtn.textContent = "Chơi ngay";
+      overlayEl.hidden = false;
+    }
+
+    function startGame() {
+      if (roundTimer) clearInterval(roundTimer);
+      clearAllTargets();
+      fxLayer.innerHTML = "";
+      sfx.prime();
+
+      score = 0;
+      hits = 0;
+      shots = 0;
+      streak = 0;
+      maxStreak = 0;
+      totalFlickMs = 0;
+      flickCount = 0;
+      timeLeft = ROUND_SECONDS;
+      running = true;
+
+      overlayEl.hidden = true;
+      arena.classList.add("is-playing");
+      startBtn.textContent = "Chơi lại";
+      updateHud();
+      maintainTargets();
+
+      roundTimer = setInterval(() => {
+        if (!running) return;
+        timeLeft -= 1;
+        updateHud();
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    arena.addEventListener("pointermove", (e) => {
+      if (!running || e.pointerType !== "mouse") return;
+      const rect = arena.getBoundingClientRect();
+      positionXhairAt(e.clientX - rect.left, e.clientY - rect.top);
     });
+
+    arena.addEventListener("pointerleave", () => {
+      if (xhairEl) xhairEl.classList.remove("is-visible");
+    });
+
+    arena.addEventListener("pointerdown", (e) => {
+      if (!running) return;
+      if (e.target && typeof e.target.closest === "function" && e.target.closest(".aim-target")) {
+        return;
+      }
+      const rect = arena.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (e.pointerType === "mouse") {
+        positionXhairAt(x, y);
+      }
+      shots += 1;
+      streak = 0;
+      pulseCrosshair(false);
+      spawnMissPing(x, y);
+      sfx.play("miss", 0);
+      updateHud();
+    });
+
+    playBtn.addEventListener("click", startGame);
+    startBtn.addEventListener("click", startGame);
+
+    return { stop: stopGame, getBest: () => bestScore };
+  }
+
+  const mgTab = document.getElementById("mg-tab");
+  const mgDrawer = document.getElementById("mg-drawer");
+  const mgDrawerClose = document.getElementById("mg-drawer-close");
+  const mgModal = document.getElementById("mg-modal");
+  const mgModalBack = document.getElementById("mg-modal-back");
+  const mgModalClose = document.getElementById("mg-modal-close");
+  const mgModalTitle = document.getElementById("mg-modal-title");
+  const viewPopup = document.getElementById("mg-view-popup");
+  const viewAim = document.getElementById("mg-view-aim");
+  const bestPopupEl = document.getElementById("mg-best-popup");
+  const bestAimEl = document.getElementById("mg-best-aim");
+  const openGameCards = Array.from(document.querySelectorAll("[data-open-game]"));
+
+  const sharedSfx = createStarrySfx();
+  const popupCtrl = initStarryPopup(sharedSfx, (best) => {
+    if (bestPopupEl) bestPopupEl.textContent = String(best);
+  });
+  const aimCtrl = initAimLab(sharedSfx, (best) => {
+    if (bestAimEl) bestAimEl.textContent = String(best);
   });
 
-  const KEY_TO_SLOT = {
-    q: 0, w: 1, e: 2,
-    a: 3, s: 4, d: 5,
-    z: 6, x: 7, c: 8,
-    "1": 0, "2": 1, "3": 2,
-    "4": 3, "5": 4, "6": 5,
-    "7": 6, "8": 7, "9": 8,
-  };
+  if (bestPopupEl) bestPopupEl.textContent = String(popupCtrl.getBest());
+  if (bestAimEl) bestAimEl.textContent = String(aimCtrl.getBest());
 
-  document.addEventListener("keydown", (e) => {
-    if (!running || e.repeat) return;
-    const tag = e.target && e.target.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA") return;
-    const slot = KEY_TO_SLOT[e.key.toLowerCase()];
-    if (typeof slot === "number") {
-      hitSlot(slot, null);
+  if (!mgTab || !mgDrawer || !mgModal) return;
+
+  installLightDismissFallback(mgDrawer);
+  installLightDismissFallback(mgModal);
+
+  function syncTabExpanded(open) {
+    mgTab.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  function openCatalog() {
+    if (mgDrawer.open) return;
+    mgDrawer.removeAttribute("data-closing");
+    mgDrawer.showModal();
+    syncTabExpanded(true);
+  }
+
+  function openGame(gameKey) {
+    if (!viewPopup || !viewAim || !mgModalTitle) return;
+    popupCtrl.stop();
+    aimCtrl.stop();
+
+    const isAim = gameKey === "aim";
+    viewPopup.hidden = isAim;
+    viewAim.hidden = !isAim;
+    mgModalTitle.textContent = isAim ? "STARRY Aim Lab" : "STARRY Pop-up";
+
+    if (mgDrawer.open) {
+      mgDrawer.removeAttribute("data-closing");
+      mgDrawer.close();
+    }
+    syncTabExpanded(false);
+
+    mgModal.removeAttribute("data-closing");
+    mgModal.showModal();
+  }
+
+  mgTab.addEventListener("click", openCatalog);
+
+  if (mgDrawerClose) {
+    mgDrawerClose.addEventListener("click", () => {
+      closeTopLayer(mgDrawer);
+    });
+  }
+
+  mgDrawer.addEventListener("cancel", (e) => {
+    if (e.cancelable) {
+      e.preventDefault();
+      closeTopLayer(mgDrawer);
     }
   });
 
-  playBtn.addEventListener("click", startGame);
-  startBtn.addEventListener("click", startGame);
+  mgDrawer.addEventListener("close", () => {
+    mgDrawer.removeAttribute("data-closing");
+    syncTabExpanded(false);
+  });
 
-  if (sfxBtn) {
-    sfxBtn.addEventListener("click", () => {
-      sfxOn = !sfxOn;
-      sfxBtn.setAttribute("aria-pressed", sfxOn ? "false" : "true");
-      sfxBtn.setAttribute("aria-label", sfxOn ? "Tắt âm thanh game" : "Bật âm thanh game");
-      setSvgHidden(sfxOnIcon, !sfxOn);
-      setSvgHidden(sfxOffIcon, sfxOn);
+  openGameCards.forEach((card) => {
+    card.addEventListener("click", () => {
+      openGame(card.dataset.openGame);
+    });
+  });
+
+  if (mgModalClose) {
+    mgModalClose.addEventListener("click", () => {
+      closeTopLayer(mgModal);
     });
   }
+
+  if (mgModalBack) {
+    mgModalBack.addEventListener("click", () => {
+      mgModal.removeAttribute("data-closing");
+      mgModal.close();
+      openCatalog();
+    });
+  }
+
+  mgModal.addEventListener("cancel", (e) => {
+    if (e.cancelable) {
+      e.preventDefault();
+      closeTopLayer(mgModal);
+    }
+  });
+
+  mgModal.addEventListener("close", () => {
+    mgModal.removeAttribute("data-closing");
+    popupCtrl.stop();
+    aimCtrl.stop();
+    if (bestPopupEl) bestPopupEl.textContent = String(popupCtrl.getBest());
+    if (bestAimEl) bestAimEl.textContent = String(aimCtrl.getBest());
+  });
 })();
