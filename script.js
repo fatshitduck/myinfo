@@ -1475,6 +1475,16 @@ if (donateScrollBtn) {
     bocchi: "assets/game-starry/pop-bocchi.png",
     stick: "assets/game-starry/drumstick.png",
   };
+  const SFX_URLS = {
+    hits: [
+      "assets/game-starry/sfx/hit1.mp3",
+      "assets/game-starry/sfx/hit2.mp3",
+      "assets/game-starry/sfx/hit3.mp3",
+      "assets/game-starry/sfx/hit4.mp3",
+      "assets/game-starry/sfx/hit5.mp3",
+    ],
+    dere: "assets/game-starry/sfx/dere.mp3",
+  };
 
   const board = document.getElementById("starry-board");
   const cells = Array.from(document.querySelectorAll(".starry-cell"));
@@ -1505,6 +1515,22 @@ if (donateScrollBtn) {
     pre.src = src;
   });
 
+  // Pre-fetch custom audio bytes immediately; decode lazily on first user gesture
+  function fetchAudioRaw(url) {
+    return fetch(url)
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .catch(() => null);
+  }
+
+  const sfxRawPromises = {
+    hits: SFX_URLS.hits.map(fetchAudioRaw),
+    dere: fetchAudioRaw(SFX_URLS.dere),
+  };
+  const sfxBuffers = {
+    hits: new Array(SFX_URLS.hits.length).fill(null),
+    dere: null,
+  };
+
   let bestScore = 0;
   try {
     const saved = Number(localStorage.getItem(BEST_KEY));
@@ -1522,6 +1548,8 @@ if (donateScrollBtn) {
   let lives = MAX_LIVES;
   let sfxOn = true;
   let lastSlot = -1;
+  let lastHitIdx = -1;
+  let sfxDecodeStarted = false;
 
   let roundTimer = null;
   let spawnTimer = null;
@@ -1537,18 +1565,46 @@ if (donateScrollBtn) {
     else el.removeAttribute("hidden");
   }
 
-  function playSfx(kind, currentCombo) {
-    if (!sfxOn) return;
+  function ensureAudioContext() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
+    if (!Ctx) return null;
     if (!audioCtx) audioCtx = new Ctx();
     if (audioCtx.state === "suspended") {
       audioCtx.resume().catch(() => {});
     }
+    return audioCtx;
+  }
 
-    const now = audioCtx.currentTime;
-    const gain = audioCtx.createGain();
-    const osc = audioCtx.createOscillator();
+  function decodeRawInto(rawPromise, ctx, assign) {
+    rawPromise
+      .then((buf) => (buf ? ctx.decodeAudioData(buf.slice(0)) : null))
+      .then((decoded) => {
+        if (decoded) assign(decoded);
+      })
+      .catch(() => {});
+  }
+
+  function primeCustomSfx() {
+    const ctx = ensureAudioContext();
+    if (!ctx || sfxDecodeStarted) return;
+    sfxDecodeStarted = true;
+    sfxRawPromises.hits.forEach((rawPromise, idx) => {
+      decodeRawInto(rawPromise, ctx, (decoded) => {
+        sfxBuffers.hits[idx] = decoded;
+      });
+    });
+    decodeRawInto(sfxRawPromises.dere, ctx, (decoded) => {
+      sfxBuffers.dere = decoded;
+    });
+  }
+
+  function playSynthSfx(kind, currentCombo) {
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const gain = ctx.createGain();
+    const osc = ctx.createOscillator();
 
     if (kind === "nijika") {
       const pitchBoost = Math.min(currentCombo, 10) * 18;
@@ -1558,7 +1614,7 @@ if (donateScrollBtn) {
       gain.gain.setValueAtTime(0.16, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + 0.11);
     } else if (kind === "dorito") {
@@ -1568,7 +1624,7 @@ if (donateScrollBtn) {
       gain.gain.setValueAtTime(0.15, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + 0.17);
     } else {
@@ -1578,9 +1634,64 @@ if (donateScrollBtn) {
       gain.gain.setValueAtTime(0.14, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + 0.2);
+    }
+  }
+
+  function playBuffer(buffer, volume) {
+    const ctx = ensureAudioContext();
+    if (!ctx || !buffer) return false;
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    gain.gain.setValueAtTime(volume, ctx.currentTime);
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    source.start(0);
+    return true;
+  }
+
+  function playHtmlAudioFallback(url, volume, kind, currentCombo) {
+    try {
+      const clip = new Audio(url);
+      clip.volume = volume;
+      const p = clip.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => playSynthSfx(kind, currentCombo));
+      }
+    } catch {
+      playSynthSfx(kind, currentCombo);
+    }
+  }
+
+  function pickNextHitIndex() {
+    const total = SFX_URLS.hits.length;
+    if (total <= 1) return 0;
+    let idx = Math.floor(Math.random() * total);
+    if (idx === lastHitIdx) {
+      idx = (idx + 1 + Math.floor(Math.random() * (total - 1))) % total;
+    }
+    lastHitIdx = idx;
+    return idx;
+  }
+
+  function playSfx(kind, currentCombo) {
+    if (!sfxOn) return;
+    primeCustomSfx();
+
+    if (kind === "nijika") {
+      const idx = pickNextHitIndex();
+      if (!playBuffer(sfxBuffers.hits[idx], 0.78)) {
+        playHtmlAudioFallback(SFX_URLS.hits[idx], 0.78, "nijika", currentCombo);
+      }
+    } else if (kind === "dorito") {
+      if (!playBuffer(sfxBuffers.dere, 0.85)) {
+        playHtmlAudioFallback(SFX_URLS.dere, 0.85, "dorito", currentCombo);
+      }
+    } else {
+      playSynthSfx("bocchi", currentCombo);
     }
   }
 
@@ -1742,6 +1853,7 @@ if (donateScrollBtn) {
     if (roundTimer) clearInterval(roundTimer);
     if (spawnTimer) clearTimeout(spawnTimer);
     clearAllCells();
+    primeCustomSfx();
 
     score = 0;
     combo = 0;
