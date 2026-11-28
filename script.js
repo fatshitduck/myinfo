@@ -1472,6 +1472,13 @@ if (donateScrollBtn) {
     bocchi: "assets/game-starry/pop-bocchi.png",
     stick: "assets/game-starry/drumstick.png",
   };
+  const AIM_SPRITES = {
+    nijika: "assets/game-aim/aim-nijika.png",
+    ryo: "assets/game-aim/aim-ryo.png",
+    kita: "assets/game-aim/aim-kita.png",
+    bocchi: "assets/game-aim/aim-bocchi.png",
+    dorito: "assets/game-starry/pop-dorito.png",
+  };
   const SFX_URLS = {
     hits: [
       "assets/game-starry/sfx/hit1.mp3",
@@ -1491,7 +1498,7 @@ if (donateScrollBtn) {
   }
 
   // Preload sprites cleanly for zero-flicker draws
-  Object.values(SPRITES).forEach((src) => {
+  [...Object.values(SPRITES), ...Object.values(AIM_SPRITES)].forEach((src) => {
     const pre = new Image();
     pre.src = src;
   });
@@ -2120,12 +2127,69 @@ if (donateScrollBtn) {
     return { stop: stopGame, getBest: () => bestScore };
   }
 
-  // Game 2: STARRY Aim Lab (CS2 x Nijika Flick Aim)
+  // Game 2: STARRY Aim Lab (Kessoku 4-Member Flick Aim + Adjustable Sens)
   function initAimLab(sfx, onBestChange) {
     const BEST_KEY = "erist_aim_best";
     const XHAIR_KEY = "erist_aim_xhair";
+    const SENS_KEY = "erist_aim_sens";
     const ROUND_SECONDS = 30;
     const TARGET_SLOTS = 3;
+    const SENS_MIN = 0.2;
+    const SENS_MAX = 3.0;
+    const TARGET_TYPES = {
+      nijika: {
+        sprite: AIM_SPRITES.nijika,
+        radius: 32,
+        basePts: 100,
+        streakStep: 10,
+        streakGain: 1,
+        sfx: "nijika",
+        fxCls: "fx-good",
+        label: "Bắn Nijika",
+      },
+      ryo: {
+        sprite: AIM_SPRITES.ryo,
+        radius: 31,
+        basePts: 120,
+        streakStep: 10,
+        streakGain: 1,
+        sfx: "nijika",
+        fxCls: "fx-good",
+        label: "Bắn Ryo",
+      },
+      kita: {
+        sprite: AIM_SPRITES.kita,
+        radius: 31,
+        basePts: 120,
+        streakStep: 10,
+        streakGain: 1,
+        sfx: "nijika",
+        fxCls: "fx-good",
+        label: "Bắn Kita",
+      },
+      dorito: {
+        sprite: AIM_SPRITES.dorito,
+        radius: 25,
+        basePts: 250,
+        streakStep: 15,
+        streakGain: 2,
+        sfx: "dorito",
+        fxCls: "fx-dorito",
+        label: "Bắn Dorito HS",
+        ttl: 1750,
+      },
+      bocchi: {
+        sprite: AIM_SPRITES.bocchi,
+        radius: 30,
+        basePts: -150,
+        streakStep: 0,
+        streakGain: 0,
+        sfx: "bocchi",
+        fxCls: "fx-bad",
+        label: "Tránh Bocchi",
+        ttl: 1950,
+      },
+    };
 
     const arena = document.getElementById("aim-arena");
     const targetsEl = document.getElementById("aim-targets");
@@ -2146,10 +2210,13 @@ if (donateScrollBtn) {
     const streakEl = document.getElementById("aim-streak");
     const timeEl = document.getElementById("aim-time");
     const bestEl = document.getElementById("aim-best");
+    const sensSlider = document.getElementById("aim-sens");
+    const sensNum = document.getElementById("aim-sens-num");
+    const rawBtn = document.getElementById("aim-raw");
     const colorBtns = Array.from(document.querySelectorAll(".aim-color-btn"));
 
     if (!arena || !targetsEl || !fxLayer || !overlayEl || !playBtn || !startBtn) {
-      return { stop: () => {}, getBest: () => 0 };
+      return { stop: () => {}, getBest: () => 0, justExitedPointerLock: () => false };
     }
 
     sfx.bindButton(sfxBtn, sfxOnIcon, sfxOffIcon);
@@ -2162,6 +2229,50 @@ if (donateScrollBtn) {
       // Ignore storage error
     }
     if (bestEl) bestEl.textContent = String(bestScore);
+
+    let sens = 1.0;
+    try {
+      const savedSens = Number(localStorage.getItem(SENS_KEY));
+      if (!Number.isNaN(savedSens) && savedSens >= SENS_MIN && savedSens <= SENS_MAX) {
+        sens = Math.round(savedSens * 100) / 100;
+      }
+    } catch {
+      // Ignore storage error
+    }
+
+    function applySens(nextVal, persist) {
+      const parsed = Number(nextVal);
+      if (Number.isNaN(parsed)) return;
+      sens = Math.max(SENS_MIN, Math.min(SENS_MAX, Math.round(parsed * 100) / 100));
+      const str = sens.toFixed(2);
+      if (sensSlider) {
+        sensSlider.value = str;
+        const pct = ((sens - SENS_MIN) / (SENS_MAX - SENS_MIN)) * 100;
+        sensSlider.style.setProperty("--fill", `${pct.toFixed(2)}%`);
+      }
+      if (sensNum) sensNum.value = str;
+      if (persist) {
+        try {
+          localStorage.setItem(SENS_KEY, str);
+        } catch {
+          // Ignore storage error
+        }
+      }
+    }
+
+    applySens(sens, false);
+
+    if (sensSlider) {
+      sensSlider.addEventListener("input", () => {
+        applySens(sensSlider.value, true);
+      });
+    }
+
+    if (sensNum) {
+      sensNum.addEventListener("change", () => {
+        applySens(sensNum.value, true);
+      });
+    }
 
     function applyXhairColor(color) {
       const valid = ["green", "gold", "cyan"].includes(color) ? color : "green";
@@ -2191,6 +2302,54 @@ if (donateScrollBtn) {
       });
     });
 
+    let rawMode = false;
+    let lastLockExitAt = 0;
+
+    function syncRawBtn() {
+      if (!rawBtn) return;
+      rawBtn.classList.toggle("is-active", rawMode);
+      rawBtn.setAttribute("aria-pressed", rawMode ? "true" : "false");
+    }
+
+    function requestArenaLock() {
+      if (!rawMode || !running || typeof arena.requestPointerLock !== "function") return;
+      if (document.pointerLockElement === arena) return;
+      try {
+        const res = arena.requestPointerLock();
+        if (res && typeof res.catch === "function") res.catch(() => {});
+      } catch {
+        // Ignore Pointer Lock denial
+      }
+    }
+
+    function releaseArenaLock() {
+      if (document.pointerLockElement === arena && typeof document.exitPointerLock === "function") {
+        try {
+          document.exitPointerLock();
+        } catch {
+          // Ignore unlock error
+        }
+      }
+    }
+
+    if (rawBtn) {
+      rawBtn.addEventListener("click", () => {
+        rawMode = !rawMode;
+        syncRawBtn();
+        if (rawMode) requestArenaLock();
+        else releaseArenaLock();
+      });
+    }
+
+    let wasArenaLocked = false;
+    document.addEventListener("pointerlockchange", () => {
+      const isLocked = document.pointerLockElement === arena;
+      if (wasArenaLocked && !isLocked) {
+        lastLockExitAt = performance.now();
+      }
+      wasArenaLocked = isLocked;
+    });
+
     let running = false;
     let score = 0;
     let hits = 0;
@@ -2202,10 +2361,26 @@ if (donateScrollBtn) {
     let timeLeft = ROUND_SECONDS;
     let nextTargetId = 1;
 
+    let xhairX = 300;
+    let xhairY = 170;
+    let lastRawX = 0;
+    let lastRawY = 0;
+    let hasLastRaw = false;
+
     let roundTimer = null;
     let fireTimer = null;
     let hitmarkerTimer = null;
     const activeTargets = new Map();
+
+    function clampArenaCoords(x, y) {
+      const rect = arena.getBoundingClientRect();
+      const w = rect.width || 620;
+      const h = rect.height || 340;
+      return {
+        x: Math.max(6, Math.min(w - 6, x)),
+        y: Math.max(6, Math.min(h - 6, y)),
+      };
+    }
 
     function updateHud() {
       const acc = shots > 0 ? Math.round((hits / shots) * 100) : 100;
@@ -2315,91 +2490,44 @@ if (donateScrollBtn) {
 
       const roll = Math.random();
       let kind = "nijika";
-      if (!hasBocchi && roll < 0.22) kind = "bocchi";
-      else if (roll < 0.48) kind = "dorito";
+      if (!hasBocchi && roll < 0.2) kind = "bocchi";
+      else if (roll < 0.4) kind = "dorito";
+      else if (roll < 0.6) kind = "ryo";
+      else if (roll < 0.8) kind = "kita";
 
+      const spec = TARGET_TYPES[kind];
       const id = nextTargetId++;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `aim-target is-${kind}`;
       btn.style.left = `${Math.round(x)}px`;
       btn.style.top = `${Math.round(y)}px`;
-      btn.setAttribute(
-        "aria-label",
-        kind === "dorito" ? "Bắn Dorito HS" : kind === "bocchi" ? "Tránh Bocchi" : "Bắn Nijika"
-      );
+      btn.setAttribute("aria-label", spec.label);
 
       const img = document.createElement("img");
-      img.src = SPRITES[kind];
+      img.src = spec.sprite;
       img.alt = "";
       img.draggable = false;
       btn.appendChild(img);
 
       let expireId = null;
-      if (kind === "bocchi" || kind === "dorito") {
-        const ttl = kind === "bocchi" ? 1950 : 1750;
+      if (spec.ttl) {
         expireId = setTimeout(() => {
           if (!running) return;
           removeTarget(id);
           maintainTargets();
-        }, ttl);
+        }, spec.ttl);
       }
 
-      const targetData = { id, kind, x, y, spawnedAt: performance.now(), expireId, el: btn };
-      activeTargets.set(id, targetData);
-
-      btn.addEventListener("pointerdown", (e) => {
-        if (!running) return;
-        e.preventDefault();
-        e.stopPropagation();
-
-        const rectNow = arena.getBoundingClientRect();
-        if (e.pointerType === "mouse") {
-          positionXhairAt(e.clientX - rectNow.left, e.clientY - rectNow.top);
-        }
-
-        shots += 1;
-        const item = activeTargets.get(id);
-        if (!item) return;
-
-        const reactionMs = Math.min(2500, Math.max(40, Math.round(performance.now() - item.spawnedAt)));
-
-        if (item.kind === "nijika") {
-          hits += 1;
-          streak += 1;
-          if (streak > maxStreak) maxStreak = streak;
-          totalFlickMs += reactionMs;
-          flickCount += 1;
-          const pts = 100 + Math.min(streak - 1, 15) * 10;
-          score += pts;
-          pulseCrosshair(true);
-          spawnFx(item.x, item.y - 18, `+${pts}`, "fx-good");
-          sfx.play("nijika", streak);
-        } else if (item.kind === "dorito") {
-          hits += 1;
-          streak += 2;
-          if (streak > maxStreak) maxStreak = streak;
-          totalFlickMs += reactionMs;
-          flickCount += 1;
-          const pts = 250 + Math.min(streak, 15) * 15;
-          score += pts;
-          pulseCrosshair(true);
-          spawnFx(item.x, item.y - 18, `+${pts} HS ★`, "fx-dorito");
-          sfx.play("dorito", streak);
-        } else {
-          streak = 0;
-          score = Math.max(0, score - 150);
-          pulseCrosshair(false);
-          spawnFx(item.x, item.y - 18, "−150 BOCCHI!", "fx-bad");
-          arena.classList.remove("is-shake");
-          void arena.offsetWidth;
-          arena.classList.add("is-shake");
-          sfx.play("bocchi", 0);
-        }
-
-        removeTarget(id);
-        updateHud();
-        maintainTargets();
+      activeTargets.set(id, {
+        id,
+        kind,
+        radius: spec.radius,
+        x,
+        y,
+        spawnedAt: performance.now(),
+        expireId,
+        el: btn,
       });
 
       targetsEl.appendChild(btn);
@@ -2412,10 +2540,68 @@ if (donateScrollBtn) {
       }
     }
 
+    function fireAt(shootX, shootY) {
+      if (!running) return;
+      shots += 1;
+
+      let hitItem = null;
+      let bestDist = Infinity;
+      activeTargets.forEach((item) => {
+        const d = Math.hypot(shootX - item.x, shootY - item.y);
+        if (d <= item.radius + 5 && d < bestDist) {
+          bestDist = d;
+          hitItem = item;
+        }
+      });
+
+      if (!hitItem) {
+        streak = 0;
+        pulseCrosshair(false);
+        spawnMissPing(shootX, shootY);
+        sfx.play("miss", 0);
+        updateHud();
+        return;
+      }
+
+      const spec = TARGET_TYPES[hitItem.kind];
+      const reactionMs = Math.min(2500, Math.max(40, Math.round(performance.now() - hitItem.spawnedAt)));
+
+      if (hitItem.kind === "bocchi") {
+        streak = 0;
+        score = Math.max(0, score + spec.basePts);
+        pulseCrosshair(false);
+        spawnFx(hitItem.x, hitItem.y - 18, "−150 BOCCHI!", spec.fxCls);
+        arena.classList.remove("is-shake");
+        void arena.offsetWidth;
+        arena.classList.add("is-shake");
+        sfx.play(spec.sfx, 0);
+      } else {
+        hits += 1;
+        streak += spec.streakGain;
+        if (streak > maxStreak) maxStreak = streak;
+        totalFlickMs += reactionMs;
+        flickCount += 1;
+        const pts = spec.basePts + Math.min(Math.max(0, streak - spec.streakGain), 15) * spec.streakStep;
+        score += pts;
+        pulseCrosshair(true);
+        spawnFx(
+          hitItem.x,
+          hitItem.y - 18,
+          hitItem.kind === "dorito" ? `+${pts} HS ★` : `+${pts}`,
+          spec.fxCls
+        );
+        sfx.play(spec.sfx, streak);
+      }
+
+      removeTarget(hitItem.id);
+      updateHud();
+      maintainTargets();
+    }
+
     function rankLabel(s) {
-      if (s >= 4200) return "Global Flick Master";
-      if (s >= 2800) return "FACEIT Lv10 Rifler";
-      if (s >= 1500) return "STARRY Sharpshooter";
+      if (s >= 4200) return "STARRY Aim God";
+      if (s >= 2800) return "Kessoku Flick Ace";
+      if (s >= 1500) return "Live House Sharpshooter";
       return "Aim Warmup";
     }
 
@@ -2423,6 +2609,7 @@ if (donateScrollBtn) {
       running = false;
       if (roundTimer) clearInterval(roundTimer);
       roundTimer = null;
+      releaseArenaLock();
       clearAllTargets();
       arena.classList.remove("is-playing");
       if (xhairEl) xhairEl.classList.remove("is-visible", "is-firing", "is-hit");
@@ -2462,6 +2649,8 @@ if (donateScrollBtn) {
       running = false;
       if (roundTimer) clearInterval(roundTimer);
       roundTimer = null;
+      releaseArenaLock();
+      hasLastRaw = false;
       clearAllTargets();
       fxLayer.innerHTML = "";
       arena.classList.remove("is-playing", "is-shake");
@@ -2479,7 +2668,8 @@ if (donateScrollBtn) {
 
       if (ovTitleEl) ovTitleEl.textContent = "STARRY Aim Lab";
       if (ovSubEl) {
-        ovSubEl.textContent = "Flick nhanh trúng Nijika (+100) & Dorito HS (+250) — né Bocchi (−150)!";
+        ovSubEl.textContent =
+          "Flick nhanh trúng Nijika (+100), Ryo & Kita (+120), Dorito HS (+250) — né Bocchi (−150)!";
       }
       if (ovResultEl) ovResultEl.hidden = true;
       playBtn.textContent = "Bắt đầu tập ngắm";
@@ -2492,6 +2682,11 @@ if (donateScrollBtn) {
       clearAllTargets();
       fxLayer.innerHTML = "";
       sfx.prime();
+
+      const rect = arena.getBoundingClientRect();
+      xhairX = (rect.width || 620) * 0.5;
+      xhairY = (rect.height || 340) * 0.5;
+      hasLastRaw = false;
 
       score = 0;
       hits = 0;
@@ -2509,6 +2704,11 @@ if (donateScrollBtn) {
       updateHud();
       maintainTargets();
 
+      if (rawMode) {
+        positionXhairAt(xhairX, xhairY);
+        requestArenaLock();
+      }
+
       roundTimer = setInterval(() => {
         if (!running) return;
         timeLeft -= 1;
@@ -2519,39 +2719,82 @@ if (donateScrollBtn) {
       }, 1000);
     }
 
+    // Raw Pointer Lock mouse movement
+    document.addEventListener("pointermove", (e) => {
+      if (!running || document.pointerLockElement !== arena) return;
+      const next = clampArenaCoords(xhairX + e.movementX * sens, xhairY + e.movementY * sens);
+      xhairX = next.x;
+      xhairY = next.y;
+      positionXhairAt(xhairX, xhairY);
+    });
+
+    // Normal cursor / scaled-Sens tracking when not Pointer Locked
     arena.addEventListener("pointermove", (e) => {
-      if (!running || e.pointerType !== "mouse") return;
+      if (!running || e.pointerType !== "mouse" || document.pointerLockElement === arena) return;
       const rect = arena.getBoundingClientRect();
-      positionXhairAt(e.clientX - rect.left, e.clientY - rect.top);
+      const rawX = e.clientX - rect.left;
+      const rawY = e.clientY - rect.top;
+
+      if (!hasLastRaw || Math.abs(sens - 1.0) < 0.001) {
+        const clamped = clampArenaCoords(rawX, rawY);
+        xhairX = clamped.x;
+        xhairY = clamped.y;
+        hasLastRaw = true;
+      } else {
+        const dx = rawX - lastRawX;
+        const dy = rawY - lastRawY;
+        const next = clampArenaCoords(xhairX + dx * sens, xhairY + dy * sens);
+        xhairX = next.x;
+        xhairY = next.y;
+      }
+      lastRawX = rawX;
+      lastRawY = rawY;
+      positionXhairAt(xhairX, xhairY);
     });
 
     arena.addEventListener("pointerleave", () => {
+      if (document.pointerLockElement === arena) return;
+      hasLastRaw = false;
       if (xhairEl) xhairEl.classList.remove("is-visible");
     });
 
     arena.addEventListener("pointerdown", (e) => {
       if (!running) return;
-      if (e.target && typeof e.target.closest === "function" && e.target.closest(".aim-target")) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.preventDefault();
+
+      if (rawMode && document.pointerLockElement !== arena) {
+        requestArenaLock();
+      }
+
+      if (document.pointerLockElement === arena) {
+        fireAt(xhairX, xhairY);
         return;
       }
+
       const rect = arena.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
+      const rawX = e.clientX - rect.left;
+      const rawY = e.clientY - rect.top;
+
       if (e.pointerType === "mouse") {
-        positionXhairAt(x, y);
+        const useScaled = hasLastRaw && Math.abs(sens - 1.0) >= 0.001;
+        const shootX = useScaled ? xhairX : rawX;
+        const shootY = useScaled ? xhairY : rawY;
+        positionXhairAt(shootX, shootY);
+        fireAt(shootX, shootY);
+      } else {
+        fireAt(rawX, rawY);
       }
-      shots += 1;
-      streak = 0;
-      pulseCrosshair(false);
-      spawnMissPing(x, y);
-      sfx.play("miss", 0);
-      updateHud();
     });
 
     playBtn.addEventListener("click", startGame);
     startBtn.addEventListener("click", startGame);
 
-    return { stop: stopGame, getBest: () => bestScore };
+    return {
+      stop: stopGame,
+      getBest: () => bestScore,
+      justExitedPointerLock: () => performance.now() - lastLockExitAt < 350,
+    };
   }
 
   const mgTab = document.getElementById("mg-tab");
@@ -2657,7 +2900,9 @@ if (donateScrollBtn) {
   mgModal.addEventListener("cancel", (e) => {
     if (e.cancelable) {
       e.preventDefault();
-      closeTopLayer(mgModal);
+      if (!aimCtrl.justExitedPointerLock()) {
+        closeTopLayer(mgModal);
+      }
     }
   });
 

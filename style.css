@@ -2557,7 +2557,7 @@ dialog[open]:where(:not([data-closing]))::backdrop {
   filter: drop-shadow(0 6px 8px rgba(24, 20, 9, 0.25));
 }
 
-/* Thumbnail 2: CS2 x Nijika Aim Lab preview */
+/* Thumbnail 2: STARRY Aim Lab preview */
 .mg-thumb-aim {
   background-color: #18150E;
   background-image:
@@ -2582,26 +2582,46 @@ dialog[open]:where(:not([data-closing]))::backdrop {
 }
 
 .mg-aim-dot img {
-  width: 78%;
-  height: 78%;
+  width: 88%;
+  height: 88%;
   object-fit: contain;
 }
 
 .mg-aim-dot.is-nijika {
-  left: 20%;
-  top: 44%;
-  width: 58px;
-  height: 58px;
+  left: 8%;
+  bottom: 14%;
+  width: 52px;
+  height: 52px;
   background: rgba(255, 253, 245, 0.1);
   border: 2px solid #F7D24C;
   box-shadow: 0 0 18px rgba(247, 210, 76, 0.28);
 }
 
-.mg-aim-dot.is-dorito {
-  left: 50%;
-  top: 26%;
+.mg-aim-dot.is-ryo {
+  left: 27%;
+  top: 24%;
   width: 48px;
   height: 48px;
+  background: rgba(59, 130, 246, 0.16);
+  border: 2px solid #3B82F6;
+  box-shadow: 0 0 16px rgba(59, 130, 246, 0.3);
+}
+
+.mg-aim-dot.is-kita {
+  right: 22%;
+  top: 17%;
+  width: 48px;
+  height: 48px;
+  background: rgba(244, 63, 94, 0.16);
+  border: 2px solid #F43F5E;
+  box-shadow: 0 0 16px rgba(244, 63, 94, 0.3);
+}
+
+.mg-aim-dot.is-dorito {
+  left: 48%;
+  top: 48%;
+  width: 44px;
+  height: 44px;
   background: rgba(250, 204, 21, 0.18);
   border: 2px solid #FACC15;
   box-shadow: 0 0 22px rgba(250, 204, 21, 0.42);
@@ -2616,10 +2636,10 @@ dialog[open]:where(:not([data-closing]))::backdrop {
 }
 
 .mg-aim-dot.is-bocchi {
-  right: 14%;
-  bottom: 14%;
-  width: 50px;
-  height: 50px;
+  right: 7%;
+  bottom: 13%;
+  width: 48px;
+  height: 48px;
   background: rgba(220, 38, 38, 0.18);
   border: 2px solid rgba(239, 68, 68, 0.85);
 }
@@ -2755,15 +2775,128 @@ dialog[open]:where(:not([data-closing]))::backdrop {
   padding-top: 12px;
 }
 
-/* STARRY Aim Lab (CS2 x Nijika Flick Aim) */
+/* STARRY Aim Lab (Kessoku Flick Aim) */
 .aim-hud {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px 18px;
+}
+
+.aim-sens-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--tile-border);
+}
+
+.aim-sens-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 240px;
+}
+
+.aim-sens-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  --fill: 28.57%;
+  flex: 1;
+  max-width: 240px;
+  min-width: 110px;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--ink) 0%,
+    var(--ink) var(--fill),
+    rgba(24, 20, 9, 0.18) var(--fill),
+    rgba(24, 20, 9, 0.18) 100%
+  );
+  cursor: pointer;
+}
+
+.aim-sens-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 2px solid #FFFDF5;
+  box-shadow: 0 2px 5px rgba(24, 20, 9, 0.3);
+  cursor: pointer;
+}
+
+.aim-sens-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #FFFDF5;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 2px 5px rgba(24, 20, 9, 0.3);
+  cursor: pointer;
+}
+
+.aim-sens-num {
+  width: 64px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1px solid var(--tile-border);
+  background: rgba(24, 20, 9, 0.06);
+  color: var(--ink);
+  font-family: "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.aim-raw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--tile-border);
+  background: rgba(24, 20, 9, 0.06);
+  color: var(--ink);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.aim-raw-btn:hover {
+  background: rgba(24, 20, 9, 0.14);
+}
+
+.aim-raw-btn.is-active {
+  background: var(--ink);
+  color: var(--bg-ivory);
+  border-color: var(--ink);
+}
+
+.starry-legend-dual {
+  display: inline-flex;
+  align-items: center;
+}
+
+.starry-legend-dual img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.starry-legend-dual img + img {
+  margin-left: -4px;
 }
 
 .aim-stats {
@@ -2869,8 +3002,8 @@ dialog[open]:where(:not([data-closing]))::backdrop {
 }
 
 .aim-target img {
-  width: 84%;
-  height: 84%;
+  width: 90%;
+  height: 90%;
   object-fit: contain;
   pointer-events: none;
 }
@@ -2881,6 +3014,22 @@ dialog[open]:where(:not([data-closing]))::backdrop {
   border: 2px solid #F7D24C;
   background: radial-gradient(circle, rgba(254, 241, 175, 0.24) 0%, rgba(24, 20, 9, 0.65) 100%);
   box-shadow: 0 0 18px rgba(247, 210, 76, 0.3);
+}
+
+.aim-target.is-ryo {
+  width: 62px;
+  height: 62px;
+  border: 2px solid #3B82F6;
+  background: radial-gradient(circle, rgba(147, 197, 253, 0.22) 0%, rgba(15, 23, 42, 0.72) 100%);
+  box-shadow: 0 0 18px rgba(59, 130, 246, 0.34);
+}
+
+.aim-target.is-kita {
+  width: 62px;
+  height: 62px;
+  border: 2px solid #F43F5E;
+  background: radial-gradient(circle, rgba(253, 164, 175, 0.22) 0%, rgba(69, 10, 26, 0.72) 100%);
+  box-shadow: 0 0 18px rgba(244, 63, 94, 0.34);
 }
 
 .aim-target.is-dorito {
@@ -3103,7 +3252,9 @@ dialog[open]:where(:not([data-closing]))::backdrop {
     height: 270px;
   }
 
-  .aim-target.is-nijika {
+  .aim-target.is-nijika,
+  .aim-target.is-ryo,
+  .aim-target.is-kita {
     width: 56px;
     height: 56px;
   }
@@ -3116,6 +3267,10 @@ dialog[open]:where(:not([data-closing]))::backdrop {
   .aim-target.is-bocchi {
     width: 54px;
     height: 54px;
+  }
+
+  .aim-sens-slider {
+    max-width: none;
   }
 }
 

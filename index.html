@@ -20,7 +20,7 @@
     href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Bricolage+Grotesque:wght@600;700;800&family=Caveat:wght@700&family=JetBrains+Mono:wght@500;600&family=Orbitron:wght@700;800&family=Playfair+Display:ital,wght@1,700&family=Silkscreen:wght@400;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=11" />
 </head>
 <body>
   <canvas id="liquid-bg" aria-hidden="true"></canvas>
@@ -1009,10 +1009,16 @@
 
         <button type="button" class="mg-card" data-open-game="aim">
           <span class="mg-thumb mg-thumb-aim" aria-hidden="true">
-            <span class="mg-thumb-badge is-dark">CS2 • Flick</span>
+            <span class="mg-thumb-badge is-dark">STARRY • Flick</span>
             <span class="mg-aim-preview-dots">
               <span class="mg-aim-dot is-nijika">
-                <img src="assets/game-starry/pop-nijika.png" alt="" draggable="false" />
+                <img src="assets/game-aim/aim-nijika.png" alt="" draggable="false" />
+              </span>
+              <span class="mg-aim-dot is-ryo">
+                <img src="assets/game-aim/aim-ryo.png" alt="" draggable="false" />
+              </span>
+              <span class="mg-aim-dot is-kita">
+                <img src="assets/game-aim/aim-kita.png" alt="" draggable="false" />
               </span>
               <span class="mg-aim-dot is-dorito">
                 <img src="assets/game-starry/pop-dorito.png" alt="" draggable="false" />
@@ -1024,7 +1030,7 @@
                 </svg>
               </span>
               <span class="mg-aim-dot is-bocchi">
-                <img src="assets/game-starry/pop-bocchi.png" alt="" draggable="false" />
+                <img src="assets/game-aim/aim-bocchi.png" alt="" draggable="false" />
               </span>
             </span>
           </span>
@@ -1034,7 +1040,7 @@
               <span class="mg-card-title">STARRY Aim Lab</span>
               <span class="mg-card-best">Best <strong id="mg-best-aim">0</strong></span>
             </span>
-            <span class="mg-card-desc">CS2 × Nijika Flick Aim — bắn mục tiêu 30s, đo Accuracy % &amp; phản xạ ms.</span>
+            <span class="mg-card-desc">Kessoku Flick Aim — bắn mục tiêu 30s, chỉnh Sens, đo Accuracy % &amp; phản xạ ms.</span>
             <span class="mg-card-cta">Chơi ngay →</span>
           </span>
         </button>
@@ -1229,7 +1235,7 @@
           </div>
         </div>
 
-        <!-- View 2: STARRY Aim Lab (CS2 x Nijika Flick Aim) -->
+        <!-- View 2: STARRY Aim Lab (Kessoku Flick Aim) -->
         <div id="mg-view-aim" class="mg-view" hidden>
           <div class="aim-tile">
             <div class="aim-hud">
@@ -1266,7 +1272,7 @@
               </div>
 
               <div class="aim-actions">
-                <div class="aim-xhair-colors" role="group" aria-label="Màu tâm ngắm CS2">
+                <div class="aim-xhair-colors" role="group" aria-label="Màu tâm ngắm">
                   <button type="button" class="aim-color-btn is-active" data-xhair="green" aria-label="Tâm ngắm xanh lá" aria-pressed="true" title="Tâm xanh lá"></button>
                   <button type="button" class="aim-color-btn" data-xhair="gold" aria-label="Tâm ngắm vàng Dorito" aria-pressed="false" title="Tâm vàng Dorito"></button>
                   <button type="button" class="aim-color-btn" data-xhair="cyan" aria-label="Tâm ngắm xanh dương" aria-pressed="false" title="Tâm xanh cyan"></button>
@@ -1296,8 +1302,42 @@
               </div>
             </div>
 
+            <div class="aim-sens-bar">
+              <label class="aim-sens-wrap" for="aim-sens">
+                <span class="cs2-label">Sens</span>
+                <input
+                  type="range"
+                  id="aim-sens"
+                  class="aim-sens-slider"
+                  min="0.2"
+                  max="3.0"
+                  step="0.05"
+                  value="1.00"
+                  aria-label="Độ nhạy chuột"
+                />
+                <input
+                  type="number"
+                  id="aim-sens-num"
+                  class="aim-sens-num"
+                  min="0.2"
+                  max="3.0"
+                  step="0.05"
+                  value="1.00"
+                  aria-label="Giá trị độ nhạy"
+                />
+              </label>
+
+              <button
+                type="button"
+                id="aim-raw"
+                class="aim-raw-btn"
+                aria-pressed="false"
+                title="Khóa chuột Raw Input trong khung bắn (nhấn Esc để nhả chuột)"
+              >Raw</button>
+            </div>
+
             <div class="aim-arena-wrap">
-              <div id="aim-arena" class="aim-arena" data-xhair="green" role="application" aria-label="Sân tập bắn CS2 × Nijika STARRY Aim Lab">
+              <div id="aim-arena" class="aim-arena" data-xhair="green" role="application" aria-label="Sân tập bắn STARRY Aim Lab">
                 <div id="aim-targets" class="aim-targets"></div>
                 <div id="aim-fx-layer" class="aim-fx-layer" aria-hidden="true"></div>
 
@@ -1312,7 +1352,7 @@
 
                 <div id="aim-overlay" class="aim-overlay">
                   <h2 id="aim-ov-title">STARRY Aim Lab</h2>
-                  <p id="aim-ov-sub">Flick nhanh trúng Nijika (+100) &amp; Dorito HS (+250) — né Bocchi (−150)!</p>
+                  <p id="aim-ov-sub">Flick nhanh trúng Nijika (+100), Ryo &amp; Kita (+120), Dorito HS (+250) — né Bocchi (−150)!</p>
                   <div id="aim-ov-result" class="starry-ov-result" hidden></div>
                   <button type="button" id="aim-play-btn" class="starry-cta">Bắt đầu tập ngắm</button>
                 </div>
@@ -1322,15 +1362,22 @@
             <div class="starry-foot">
               <div class="starry-legend">
                 <span class="starry-legend-pill">
-                  <img src="assets/game-starry/pop-nijika.png" alt="" width="24" height="32" />
+                  <img src="assets/game-aim/aim-nijika.png" alt="" width="24" height="24" />
                   <span>Nijika +100</span>
+                </span>
+                <span class="starry-legend-pill">
+                  <span class="starry-legend-dual" aria-hidden="true">
+                    <img src="assets/game-aim/aim-ryo.png" alt="" width="22" height="22" />
+                    <img src="assets/game-aim/aim-kita.png" alt="" width="22" height="22" />
+                  </span>
+                  <span>Ryo / Kita +120</span>
                 </span>
                 <span class="starry-legend-pill">
                   <img src="assets/game-starry/pop-dorito.png" alt="" width="24" height="26" />
                   <span>Dorito HS +250</span>
                 </span>
                 <span class="starry-legend-pill is-trap">
-                  <img src="assets/game-starry/pop-bocchi.png" alt="" width="24" height="27" />
+                  <img src="assets/game-aim/aim-bocchi.png" alt="" width="24" height="24" />
                   <span>Né Bocchi −150</span>
                 </span>
               </div>
@@ -1341,6 +1388,6 @@
     </div>
   </dialog>
 
-  <script src="script.js?v=10"></script>
+  <script src="script.js?v=11"></script>
 </body>
 </html>
