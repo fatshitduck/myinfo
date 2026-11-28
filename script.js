@@ -1484,6 +1484,7 @@ if (donateScrollBtn) {
       "assets/game-starry/sfx/hit5.mp3",
     ],
     dere: "assets/game-starry/sfx/dere.mp3",
+    bocchi: "assets/game-starry/sfx/bocchi.mp3",
   };
 
   const board = document.getElementById("starry-board");
@@ -1525,10 +1526,12 @@ if (donateScrollBtn) {
   const sfxRawPromises = {
     hits: SFX_URLS.hits.map(fetchAudioRaw),
     dere: fetchAudioRaw(SFX_URLS.dere),
+    bocchi: fetchAudioRaw(SFX_URLS.bocchi),
   };
   const sfxBuffers = {
     hits: new Array(SFX_URLS.hits.length).fill(null),
     dere: null,
+    bocchi: null,
   };
 
   let bestScore = 0;
@@ -1595,6 +1598,9 @@ if (donateScrollBtn) {
     });
     decodeRawInto(sfxRawPromises.dere, ctx, (decoded) => {
       sfxBuffers.dere = decoded;
+    });
+    decodeRawInto(sfxRawPromises.bocchi, ctx, (decoded) => {
+      sfxBuffers.bocchi = decoded;
     });
   }
 
@@ -1691,7 +1697,9 @@ if (donateScrollBtn) {
         playHtmlAudioFallback(SFX_URLS.dere, 0.85, "dorito", currentCombo);
       }
     } else {
-      playSynthSfx("bocchi", currentCombo);
+      if (!playBuffer(sfxBuffers.bocchi, 0.88)) {
+        playHtmlAudioFallback(SFX_URLS.bocchi, 0.88, "bocchi", currentCombo);
+      }
     }
   }
 
