@@ -1170,7 +1170,6 @@ if (donateScrollBtn) {
   } catch {
     // Ignore storage restriction
   }
-  let autoMuted = vol > 0;
 
   function formatTime(sec) {
     if (!Number.isFinite(sec) || sec < 0) return "0:00";
@@ -1246,23 +1245,12 @@ if (donateScrollBtn) {
 
   volEl.value = String(vol);
   setRangeFill(volEl);
-  updateMuteUI(autoMuted || vol === 0);
+  updateMuteUI(vol === 0);
   setRangeFill(seekEl);
-
-  function unmuteAuto() {
-    if (!autoMuted) return;
-    autoMuted = false;
-    if (vol === 0) return;
-    updateMuteUI(false);
-    if (playerReady && player) {
-      if (typeof player.unMute === "function") player.unMute();
-      if (typeof player.setVolume === "function") player.setVolume(vol);
-    }
-  }
 
   function startPlayback() {
     if (!player || typeof player.playVideo !== "function") return;
-    if (!isMuted && !autoMuted && vol > 0 && typeof player.unMute === "function") {
+    if (!isMuted && vol > 0 && typeof player.unMute === "function") {
       player.unMute();
       player.setVolume(vol);
     }
@@ -1273,7 +1261,6 @@ if (donateScrollBtn) {
     if (player || !window.YT || typeof window.YT.Player !== "function") return;
     const playerVars = {
       autoplay: 1,
-      mute: 1,
       controls: 0,
       disablekb: 1,
       fs: 0,
@@ -1298,7 +1285,7 @@ if (donateScrollBtn) {
           if (typeof player.setVolume === "function") {
             player.setVolume(vol);
           }
-          if ((autoMuted || vol === 0) && typeof player.mute === "function") {
+          if (vol === 0 && typeof player.mute === "function") {
             player.mute();
             updateMuteUI(true);
           } else if (typeof player.unMute === "function") {
@@ -1314,11 +1301,7 @@ if (donateScrollBtn) {
           setRangeFill(seekEl);
           playerEl.dataset.state = "ready";
           if (!userPaused) {
-            if (autoMuted || vol === 0) {
-              if (typeof player.playVideo === "function") player.playVideo();
-            } else {
-              startPlayback();
-            }
+            startPlayback();
           }
         },
         onStateChange: (e) => {
@@ -1368,7 +1351,6 @@ if (donateScrollBtn) {
       return;
     }
     userPaused = false;
-    unmuteAuto();
     if (playerReady) {
       startPlayback();
     } else {
@@ -1377,7 +1359,6 @@ if (donateScrollBtn) {
   });
 
   muteBtn.addEventListener("click", () => {
-    autoMuted = false;
     const nextMuted = !isMuted;
     updateMuteUI(nextMuted);
     if (!nextMuted && vol === 0) {
@@ -1401,7 +1382,6 @@ if (donateScrollBtn) {
   });
 
   volEl.addEventListener("input", () => {
-    autoMuted = false;
     vol = Number(volEl.value);
     setRangeFill(volEl);
     try {
@@ -1459,7 +1439,6 @@ if (donateScrollBtn) {
       return;
     }
     cleanupGesture();
-    unmuteAuto();
     if (userPaused || isPlaying) return;
     if (playerReady) {
       startPlayback();
