@@ -1129,8 +1129,8 @@ if (donateScrollBtn) {
 
 // Always-Visible Bottom-Right Background Music Timeline (YouTube IFrame Player API)
 (function initBackgroundMusic() {
-  const VIDEO_ID = "rYWLIJB214Q";
-  const DEFAULT_DURATION = 315;
+  const VIDEO_ID = "N2JWlNxGw8M";
+  const DEFAULT_DURATION = 3.627;
   const DEFAULT_VOL = 35;
   const VOL_KEY = "erist_bgm_vol";
 
